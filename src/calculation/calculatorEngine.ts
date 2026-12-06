@@ -1,8 +1,27 @@
 import { normalizeDigits } from "@/utils/numerals";
 import type { AngleUnit, CalculationErrorCode, CalculationResult } from "./types";
 
-type Operator = "+" | "-" | "*" | "/" | "^";
-type FunctionName = "sin" | "cos" | "tan" | "log" | "ln" | "sqrt" | "inv";
+type Operator = "+" | "-" | "*" | "/" | "^" | "mod";
+type FunctionName =
+  | "sin"
+  | "cos"
+  | "tan"
+  | "asin"
+  | "acos"
+  | "atan"
+  | "sinh"
+  | "cosh"
+  | "tanh"
+  | "log"
+  | "ln"
+  | "sqrt"
+  | "inv"
+  | "exp"
+  | "pow10"
+  | "abs"
+  | "floor"
+  | "ceil"
+  | "rand";
 
 type Token =
   | { type: "number"; value: number }
@@ -27,7 +46,9 @@ function canonicalizeExpression(expression: string) {
   return normalizeDigits(expression)
     .replace(/[٬,\s]/g, "")
     .replace(/٫/g, ".")
-    .replace(/[×xX]/g, "*")
+    .replace(/×/g, "*")
+    .replace(/X/g, "*")
+    .replace(/(\d)x(?=\d)/g, "$1*")
     .replace(/÷/g, "/")
     .replace(/[−–—]/g, "-")
     .replace(/π/g, "pi")
@@ -77,16 +98,35 @@ function tokenize(expression: string): Token[] {
         continue;
       }
 
-      if (
-        identifier === "sin" ||
-        identifier === "cos" ||
-        identifier === "tan" ||
-        identifier === "log" ||
-        identifier === "ln" ||
-        identifier === "sqrt" ||
-        identifier === "inv"
-      ) {
-        tokens.push({ type: "function", value: identifier });
+      if (identifier === "mod") {
+        tokens.push({ type: "operator", value: "mod" });
+        continue;
+      }
+
+      const functions: FunctionName[] = [
+        "sin",
+        "cos",
+        "tan",
+        "asin",
+        "acos",
+        "atan",
+        "sinh",
+        "cosh",
+        "tanh",
+        "log",
+        "ln",
+        "sqrt",
+        "inv",
+        "exp",
+        "pow10",
+        "abs",
+        "floor",
+        "ceil",
+        "rand"
+      ];
+
+      if (functions.includes(identifier as FunctionName)) {
+        tokens.push({ type: "function", value: identifier as FunctionName });
         continue;
       }
 
@@ -178,15 +218,18 @@ class Parser {
     let left = this.parseUnary();
 
     while (true) {
-      if (this.matchOperator("*") || this.matchOperator("/")) {
+      if (this.matchOperator("*") || this.matchOperator("/") || this.matchOperator("mod")) {
         const operator = this.previousOperator();
         const right = this.parseUnary();
 
-        if (operator === "/" && right === 0) {
+        if ((operator === "/" || operator === "mod") && right === 0) {
           throw new CalculatorParseError("DIVIDE_BY_ZERO");
         }
 
-        left = operator === "*" ? left * right : left / right;
+        if (operator === "*") left *= right;
+        else if (operator === "/") left /= right;
+        else left %= right;
+
         this.assertFinite(left);
         continue;
       }
@@ -278,6 +321,12 @@ class Parser {
       }
 
       this.index += 1;
+
+      if (functionName === "rand" && this.tokens[this.index]?.type === "rparen") {
+        this.index += 1;
+        return Math.random();
+      }
+
       const argument = this.parseAdditive();
       this.consumeRightParen();
       return this.applyFunction(functionName, argument);
@@ -303,8 +352,33 @@ class Parser {
       case "cos":
         result = Math.cos(this.toRadiansIfNeeded(value));
         break;
-      case "tan":
-        result = Math.tan(this.toRadiansIfNeeded(value));
+      case "tan": {
+        const radians = this.toRadiansIfNeeded(value);
+        if (Math.abs(Math.cos(radians)) < 1e-12) {
+          throw new CalculatorParseError("MATH_DOMAIN");
+        }
+        result = Math.tan(radians);
+        break;
+      }
+      case "asin":
+        if (value < -1 || value > 1) throw new CalculatorParseError("MATH_DOMAIN");
+        result = this.fromRadiansIfNeeded(Math.asin(value));
+        break;
+      case "acos":
+        if (value < -1 || value > 1) throw new CalculatorParseError("MATH_DOMAIN");
+        result = this.fromRadiansIfNeeded(Math.acos(value));
+        break;
+      case "atan":
+        result = this.fromRadiansIfNeeded(Math.atan(value));
+        break;
+      case "sinh":
+        result = Math.sinh(value);
+        break;
+      case "cosh":
+        result = Math.cosh(value);
+        break;
+      case "tanh":
+        result = Math.tanh(value);
         break;
       case "log":
         if (value <= 0) throw new CalculatorParseError("MATH_DOMAIN");
@@ -321,6 +395,24 @@ class Parser {
       case "inv":
         if (value === 0) throw new CalculatorParseError("DIVIDE_BY_ZERO");
         result = 1 / value;
+        break;
+      case "exp":
+        result = Math.exp(value);
+        break;
+      case "pow10":
+        result = Math.pow(10, value);
+        break;
+      case "abs":
+        result = Math.abs(value);
+        break;
+      case "floor":
+        result = Math.floor(value);
+        break;
+      case "ceil":
+        result = Math.ceil(value);
+        break;
+      case "rand":
+        result = Math.random();
         break;
     }
 
@@ -346,6 +438,10 @@ class Parser {
 
   private toRadiansIfNeeded(value: number) {
     return this.angleUnit === "DEG" ? (value * Math.PI) / 180 : value;
+  }
+
+  private fromRadiansIfNeeded(value: number) {
+    return this.angleUnit === "DEG" ? (value * 180) / Math.PI : value;
   }
 
   private canStartImplicitFactor() {
@@ -381,6 +477,9 @@ class Parser {
   }
 
   private assertFinite(value: number) {
+    if (Number.isNaN(value)) {
+      throw new CalculatorParseError("MATH_DOMAIN");
+    }
     if (!Number.isFinite(value)) {
       throw new CalculatorParseError("OVERFLOW");
     }
@@ -436,6 +535,7 @@ export function evaluateExpression(
 }
 
 export function canPreviewExpression(expression: string) {
-  if (!expression.trim()) return false;
-  return !/[+\-−×÷*/^.(]$/.test(expression.trim());
+  const trimmed = expression.trim();
+  if (!trimmed || trimmed.endsWith("mod")) return false;
+  return !/[+\-−×÷*/^.(]$/.test(trimmed);
 }
