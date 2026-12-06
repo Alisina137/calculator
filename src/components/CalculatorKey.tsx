@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, Vibration, View } from "react-native";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
 import { SymbolView } from "expo-symbols";
 import { colorsFor } from "@/theme/colors";
@@ -8,6 +8,7 @@ import { useAppPreferences, type ResolvedTheme } from "@/context/AppPreferencesC
 export function CalculatorKey({
   label,
   onPress,
+  onLongPressAction,
   disabled = false,
   emphasized = false,
   operator = false,
@@ -16,6 +17,7 @@ export function CalculatorKey({
 }: {
   label: string;
   onPress: () => void;
+  onLongPressAction?: () => void;
   disabled?: boolean;
   emphasized?: boolean;
   operator?: boolean;
@@ -23,13 +25,22 @@ export function CalculatorKey({
   theme: ResolvedTheme;
 }) {
   const colors = colorsFor(theme);
-  const { language } = useAppPreferences();
+  const { language, hapticsEnabled } = useAppPreferences();
   const [showTooltip, setShowTooltip] = useState(false);
   const longPressTriggered = useRef(false);
   const isClear = label === "AC";
   const isDelete = label === "⌫";
-  const tooltipEligible = operator || emphasized;
-  const triggerOnPressIn = !tooltipEligible;
+  const tooltipEligible = (operator || emphasized) && !onLongPressAction;
+  const triggerOnPressIn = !tooltipEligible && !onLongPressAction;
+
+  const vibrate = (duration = 8) => {
+    if (hapticsEnabled) Vibration.vibrate(duration);
+  };
+
+  const firePress = () => {
+    vibrate();
+    onPress();
+  };
 
   const tooltipLabel = (() => {
     const labels: Record<string, string> =
@@ -80,16 +91,22 @@ export function CalculatorKey({
       hitSlop={compact ? 6 : 2}
       delayLongPress={1000}
       onLongPress={
-        tooltipEligible
+        onLongPressAction
           ? () => {
               longPressTriggered.current = true;
-              setShowTooltip(true);
+              vibrate(16);
+              onLongPressAction();
             }
-          : undefined
+          : tooltipEligible
+            ? () => {
+                longPressTriggered.current = true;
+                setShowTooltip(true);
+              }
+            : undefined
       }
       onPressIn={() => {
         if (triggerOnPressIn) {
-          onPress();
+          firePress();
         }
       }}
       onPressOut={() => {
@@ -104,7 +121,7 @@ export function CalculatorKey({
                 return;
               }
 
-              onPress();
+              firePress();
             }
       }
       style={({ pressed }) => [
