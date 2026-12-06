@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+// Keep the package.json test entry point stable for Expo runtime fingerprints.
+// Register calculator input regressions from this entry point, rather than changing npm scripts.
+import "./calculatorInput.test";
 import { evaluateExpression } from "../src/calculation/calculatorEngine";
 
 function expectValue(expression: string, expected: number, angle: "DEG" | "RAD" = "DEG") {

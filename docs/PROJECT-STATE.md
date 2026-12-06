@@ -215,3 +215,9 @@ Phase 8 — Scientific Calculator 2.0.
 
 ## Next milestone
 Phase 9 — History 2.0.
+
+## Phase 8.1 deployment reliability (verification pending)
+- The December 7 preview APK runtime is f508aad76699f23b7c1edf9f0ec887a119550028. Expo fingerprint comparison with the manual Phase 8 update identified a change to the package.json test script as the only difference between those two recorded fingerprints.
+- Restored the original npm test command and registered all calculator-input regression tests through the existing calculation test entry point. Do not change package.json scripts merely to register new tests. Native-affecting scripts must remain fingerprinted.
+- The dependency lockfile is committed. Use npm ci for reproducible installs. GitHub Actions uses a pinned EAS CLI and only publishes verified phase-completion or manually dispatched preview updates for a runtime with a finished matching APK. No native build or production publish is automatic.
+- Linux CI previously computed a third fingerprint; do not assume compatibility until the new CI and device checks confirm it. Runtime mismatch must block publication. Never force an incompatible runtime.

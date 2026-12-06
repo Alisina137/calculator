@@ -79,7 +79,7 @@ jobs:
           fi
           npm ci
       - name: Install EAS CLI
-        run: npm install --global eas-cli
+        run: npm install --global eas-cli@28.2.0
       - name: Authenticate, check runtime and publish once
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -105,6 +105,8 @@ jobs:
           if ! jq -e 'type == "array" and length > 0' "$RUNNER_TEMP/matching-builds.json" >/dev/null; then
             echo "::error::No finished preview APK matches $runtime. Investigate fingerprint changes; do not override runtime compatibility or automatically build."
             echo "Blocked: no compatible preview APK. A fingerprint comparison or new approved APK is needed." >> "$GITHUB_STEP_SUMMARY"
+            echo "Diagnostic comparison with the December 7 preview APK (read-only):"
+            eas fingerprint:compare f508aad76699f23b7c1edf9f0ec887a119550028 --environment preview || true
             exit 1
           fi
           message="Verified preview $GITHUB_SHA"
