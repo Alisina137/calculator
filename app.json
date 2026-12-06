@@ -60,7 +60,8 @@
     "extra": {
       "eas": {
         "projectId": "21e40b73-03c6-41c4-baff-b141ffaf31b4"
-      }
+      },
+      "apiUrl": "https://calculator-api-alisina.onrender.com"
     }
   }
 }
