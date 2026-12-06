@@ -6,6 +6,8 @@ const HISTORY_KEY = "calculator.history.v1";
 const DRAFT_KEY = "calculator.draft.v1";
 const SCIENTIFIC_KEY = "calculator.scientific.v1";
 const ANGLE_KEY = "calculator.angle.v1";
+const MEMORY_KEY = "calculator.memory.v1";
+const LAST_ANSWER_KEY = "calculator.lastAnswer.v1";
 const HISTORY_LIMIT = 500;
 
 type CalculatorContextValue = {
@@ -21,6 +23,10 @@ type CalculatorContextValue = {
   setScientificMode: (value: boolean) => void;
   angleUnit: AngleUnit;
   setAngleUnit: (value: AngleUnit) => void;
+  memoryValue: number | null;
+  setMemoryValue: (value: number | null) => void;
+  lastAnswer: number | null;
+  setLastAnswer: (value: number | null) => void;
   hydrated: boolean;
 };
 
@@ -37,12 +43,20 @@ function isHistoryEntry(value: unknown): value is HistoryEntry {
   );
 }
 
+function parseStoredNumber(value: string | null) {
+  if (value == null) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 export function CalculatorProvider({ children }: { children: React.ReactNode }) {
   const [expression, setExpression] = useState("");
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const historyRef = useRef<HistoryEntry[]>([]);
   const [scientificMode, setScientificMode] = useState(false);
   const [angleUnit, setAngleUnit] = useState<AngleUnit>("DEG");
+  const [memoryValue, setMemoryValue] = useState<number | null>(null);
+  const [lastAnswer, setLastAnswer] = useState<number | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -50,11 +64,20 @@ export function CalculatorProvider({ children }: { children: React.ReactNode }) 
 
     async function restore() {
       try {
-        const [savedHistory, savedDraft, savedScientific, savedAngle] = await Promise.all([
+        const [
+          savedHistory,
+          savedDraft,
+          savedScientific,
+          savedAngle,
+          savedMemory,
+          savedLastAnswer
+        ] = await Promise.all([
           AsyncStorage.getItem(HISTORY_KEY),
           AsyncStorage.getItem(DRAFT_KEY),
           AsyncStorage.getItem(SCIENTIFIC_KEY),
-          AsyncStorage.getItem(ANGLE_KEY)
+          AsyncStorage.getItem(ANGLE_KEY),
+          AsyncStorage.getItem(MEMORY_KEY),
+          AsyncStorage.getItem(LAST_ANSWER_KEY)
         ]);
 
         if (!active) return;
@@ -71,6 +94,8 @@ export function CalculatorProvider({ children }: { children: React.ReactNode }) 
         if (savedDraft !== null) setExpression(savedDraft);
         if (savedScientific !== null) setScientificMode(savedScientific === "true");
         if (savedAngle === "DEG" || savedAngle === "RAD") setAngleUnit(savedAngle);
+        setMemoryValue(parseStoredNumber(savedMemory));
+        setLastAnswer(parseStoredNumber(savedLastAnswer));
       } catch {
         // Corrupted local state should never prevent app startup.
       } finally {
@@ -99,6 +124,24 @@ export function CalculatorProvider({ children }: { children: React.ReactNode }) 
     AsyncStorage.setItem(ANGLE_KEY, angleUnit).catch(() => undefined);
   }, [angleUnit, hydrated]);
 
+  useEffect(() => {
+    if (!hydrated) return;
+    if (memoryValue == null) {
+      AsyncStorage.removeItem(MEMORY_KEY).catch(() => undefined);
+    } else {
+      AsyncStorage.setItem(MEMORY_KEY, String(memoryValue)).catch(() => undefined);
+    }
+  }, [memoryValue, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    if (lastAnswer == null) {
+      AsyncStorage.removeItem(LAST_ANSWER_KEY).catch(() => undefined);
+    } else {
+      AsyncStorage.setItem(LAST_ANSWER_KEY, String(lastAnswer)).catch(() => undefined);
+    }
+  }, [lastAnswer, hydrated]);
+
   const persistHistory = async (next: HistoryEntry[]) => {
     historyRef.current = next;
     setHistory(next);
@@ -117,6 +160,9 @@ export function CalculatorProvider({ children }: { children: React.ReactNode }) 
       result,
       createdAt: Date.now()
     };
+
+    const latest = historyRef.current[0];
+    if (latest?.expression === entryExpression && latest.result === result) return;
 
     const next = [entry, ...historyRef.current].slice(0, HISTORY_LIMIT);
     await persistHistory(next);
@@ -144,9 +190,13 @@ export function CalculatorProvider({ children }: { children: React.ReactNode }) 
       setScientificMode,
       angleUnit,
       setAngleUnit,
+      memoryValue,
+      setMemoryValue,
+      lastAnswer,
+      setLastAnswer,
       hydrated
     }),
-    [expression, history, scientificMode, angleUnit, hydrated]
+    [expression, history, scientificMode, angleUnit, memoryValue, lastAnswer, hydrated]
   );
 
   return <CalculatorContext.Provider value={value}>{children}</CalculatorContext.Provider>;
