@@ -160,3 +160,6 @@ Run release verification, create/install the preview APK, complete physical-devi
 - A minimal Render API is included for service health, release metadata and the public privacy-policy endpoint.
 - Calculator calculations/history remain local-first and do not depend on backend availability.
 - No database is required for the current backend because it stores no application records.
+
+- Active Render API: https://calculator-api-alisina.onrender.com (manual deploys; auto-deploy disabled).
+- Public privacy policy: https://calculator-api-alisina.onrender.com/privacy and is linked from mobile Settings.
