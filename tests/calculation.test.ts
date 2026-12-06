@@ -40,6 +40,44 @@ test("scientific functions", () => {
   expectValue("5!", 120);
 });
 
+test("advanced Phase 8 scientific functions", () => {
+  expectValue("asin(0.5)", 30);
+  expectValue("acos(0.5)", 60);
+  expectValue("atan(1)", 45);
+  expectValue("asin(0.5)", Math.asin(0.5), "RAD");
+  expectValue("sinh(0)", 0);
+  expectValue("cosh(0)", 1);
+  expectValue("tanh(0)", 0);
+  expectValue("exp(1)", Math.E);
+  expectValue("pow10(3)", 1000);
+  expectValue("abs(−12.5)", 12.5);
+  expectValue("floor(2.9)", 2);
+  expectValue("ceil(2.1)", 3);
+  expectValue("17mod5", 2);
+  expectValue("(27)^(1/3)", 3);
+});
+
+test("random function returns a safe unit interval value", () => {
+  const result = evaluateExpression("rand()");
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.ok(result.value >= 0 && result.value < 1);
+});
+
+test("advanced scientific domain errors stay safe", () => {
+  const tangent = evaluateExpression("tan(90)");
+  assert.equal(tangent.ok, false);
+  if (!tangent.ok) assert.equal(tangent.code, "MATH_DOMAIN");
+
+  const inverse = evaluateExpression("asin(2)");
+  assert.equal(inverse.ok, false);
+  if (!inverse.ok) assert.equal(inverse.code, "MATH_DOMAIN");
+
+  const fractionalPower = evaluateExpression("(−1)^0.5");
+  assert.equal(fractionalPower.ok, false);
+  if (!fractionalPower.ok) assert.equal(fractionalPower.code, "MATH_DOMAIN");
+});
+
 test("Persian digits and separators evaluate identically", () => {
   expectValue("۱۲۳+۷", 130);
   expectValue("۱٫۵×۲", 3);
