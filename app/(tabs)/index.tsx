@@ -3,16 +3,40 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import {
-   StyleSheet,
+  StyleSheet,
   Text,
   TextInput,
+  Vibration,
   View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CalculatorKey } from "@/components/CalculatorKey";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
-import { isExpressionReadyForEquals } from "@/calculation/calculatorInput";
-import { canPreviewExpression, evaluateExpression } from "@/calculation/calculatorEngine";
+import {
+  appendConstant,
+  appendDecimal,
+  appendDigit,
+  appendFactorial,
+  appendFunction,
+  appendLiteral,
+  appendOperator,
+  appendParenthesis,
+  appendPercent,
+  appendPower,
+  backspaceExpression,
+  buildRepeatedExpression,
+  extractRepeatOperation,
+  reciprocalExpression,
+  squareExpression,
+  toggleSign,
+  type RepeatOperation,
+  isExpressionReadyForEquals
+} from "@/calculation/calculatorInput";
+import {
+  canPreviewExpression,
+  evaluateExpression,
+  formatCalculationNumber
+} from "@/calculation/calculatorEngine";
 import { calculationErrorMessage } from "@/calculation/errorMessages";
 import type { FinalizedCalculation } from "@/calculation/types";
 import { useAppPreferences } from "@/context/AppPreferencesContext";
@@ -23,7 +47,7 @@ import { displayDigits, normalizeDigits } from "@/utils/numerals";
 import { textAlignment, textDirection } from "@/i18n/languages";
 
 const standardRows = [
-  ["AC", "SCI", "%", "÷"],
+  ["AC", "±", "%", "÷"],
   ["7", "8", "9", "×"],
   ["4", "5", "6", "−"],
   ["1", "2", "3", "+"],
@@ -33,7 +57,7 @@ const standardRows = [
 const styledOperatorKeys = new Set(["AC", "⌫", "%", "÷", "×", "−", "+"]);
 
 const scientificRows = [
-  ["ANGLE", "(", ")"],
+  ["ANGLE", "SCI", "(", ")"],
   ["sin", "cos", "tan"],
   ["ln", "log", "1/x"],
   ["√", "x²", "xʸ"],
@@ -115,8 +139,10 @@ function ScientificModeIcon({
   );
 }
 
+const memoryKeys = ["MC", "MR", "M+", "M−", "ANS"] as const;
+
 export default function CalculatorScreen() {
-  const { language, numeralStyle, resolvedTheme } = useAppPreferences();
+  const { language, numeralStyle, resolvedTheme, hapticsEnabled } = useAppPreferences();
   const {
     expression,
     setExpression,
@@ -125,6 +151,10 @@ export default function CalculatorScreen() {
     setScientificMode,
     angleUnit,
     setAngleUnit,
+    memoryValue,
+    setMemoryValue,
+    lastAnswer,
+    setLastAnswer,
     hydrated
   } = useCalculator();
 
@@ -134,6 +164,7 @@ export default function CalculatorScreen() {
   const [finalized, setFinalized] = useState<FinalizedCalculation | null>(null);
   const [inputError, setInputError] = useState<string | null>(null);
   const [selection, setSelection] = useState({ start: 0, end: 0 });
+  const [repeatOperation, setRepeatOperation] = useState<RepeatOperation | null>(null);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -157,28 +188,59 @@ export default function CalculatorScreen() {
     return result.ok ? result.formatted : null;
   }, [expression, angleUnit]);
 
+  const vibrate = (duration = 8) => {
+    if (hapticsEnabled) Vibration.vibrate(duration);
+  };
+
   const setEditingExpression = (
     next: string,
     caret = next.length
   ) => {
     setInputError(null);
     setFinalized(null);
+    setRepeatOperation(null);
     setExpression(next);
     setSelection({ start: caret, end: caret });
   };
 
-  const replaceSelection = (
-    inserted: string,
-    cursorOffset = inserted.length
+  const applyPrefixTransform = (
+    transform: (prefix: string) => string,
+    continueFromResult = false
   ) => {
-    const source = finalized ? "" : expression;
-    const start = finalized ? 0 : Math.min(selection.start, source.length);
-    const end = finalized ? 0 : Math.min(selection.end, source.length);
-    const next = source.slice(0, start) + inserted + source.slice(end);
-    setEditingExpression(next, start + cursorOffset);
+    const useCurrentResult = Boolean(finalized && continueFromResult);
+    const source = finalized && !useCurrentResult ? "" : expression;
+    const start = finalized && !useCurrentResult
+      ? 0
+      : Math.min(selection.start, source.length);
+    const end = finalized && !useCurrentResult
+      ? 0
+      : Math.min(selection.end, source.length);
+    const prefix = source.slice(0, start);
+    const suffix = source.slice(end);
+    const nextPrefix = transform(prefix);
+    setEditingExpression(nextPrefix + suffix, nextPrefix.length);
+  };
+
+  const memoryMessage = (empty: boolean) =>
+    language === "fa"
+      ? empty
+        ? "حافظه خالی است"
+        : "مقدار فعلی معتبر نیست"
+      : empty
+        ? "Memory is empty"
+        : "The current value is not valid";
+
+  const currentValue = () => {
+    const result = evaluateExpression(expression, angleUnit);
+    return result.ok ? result.value : null;
   };
 
   const deleteAtSelection = () => {
+    if (finalized) {
+      setEditingExpression("");
+      return;
+    }
+
     const start = Math.min(selection.start, expression.length);
     const end = Math.min(selection.end, expression.length);
 
@@ -192,10 +254,18 @@ export default function CalculatorScreen() {
 
     if (start === 0) return;
 
-    setEditingExpression(
-      expression.slice(0, start - 1) + expression.slice(start),
-      start - 1
-    );
+    const prefix = expression.slice(0, start);
+    const shortened = backspaceExpression(prefix);
+    const next = shortened + expression.slice(start);
+    setEditingExpression(next, shortened.length);
+  };
+
+  const clearCurrent = () => {
+    setInputError(null);
+    setFinalized(null);
+    setRepeatOperation(null);
+    setExpression("");
+    setSelection({ start: 0, end: 0 });
   };
 
   const changeScientificMode = async (next: boolean) => {
@@ -214,10 +284,7 @@ export default function CalculatorScreen() {
 
   const handleStandardKey = async (key: string) => {
     if (key === "AC") {
-      setInputError(null);
-      setFinalized(null);
-      setExpression("");
-      setSelection({ start: 0, end: 0 });
+      clearCurrent();
       return;
     }
 
@@ -226,51 +293,60 @@ export default function CalculatorScreen() {
       return;
     }
 
-    if (key === "SCI") {
-      await changeScientificMode(!scientificMode);
+    if (key === "±") {
+      applyPrefixTransform(toggleSign, true);
       return;
     }
 
     if (key === "%") {
-      replaceSelection("%");
+      applyPrefixTransform(appendPercent, true);
       return;
     }
 
     if (key === ".") {
-      replaceSelection(".");
+      applyPrefixTransform(appendDecimal);
       return;
     }
 
     if (/^[0-9]$/.test(key)) {
-      replaceSelection(key);
+      applyPrefixTransform((prefix) => appendDigit(prefix, key));
       return;
     }
 
     if (["+", "−", "×", "÷"].includes(key)) {
-      replaceSelection(key);
+      applyPrefixTransform((prefix) => appendOperator(prefix, key), true);
       return;
     }
 
     if (key === "=") {
-      if (!isExpressionReadyForEquals(expression)) {
+      let expressionToEvaluate = expression;
+
+      if (finalized && repeatOperation) {
+        expressionToEvaluate = buildRepeatedExpression(expression, repeatOperation);
+      } else if (!isExpressionReadyForEquals(expression)) {
         setInputError(calculationErrorMessage(language, "INCOMPLETE_EXPRESSION"));
         return;
       }
 
-      const result = evaluateExpression(expression, angleUnit);
+      const result = evaluateExpression(expressionToEvaluate, angleUnit);
 
       if (!result.ok) {
         setInputError(calculationErrorMessage(language, result.code));
         return;
       }
 
+      const nextRepeat = finalized && repeatOperation
+        ? repeatOperation
+        : extractRepeatOperation(expressionToEvaluate);
       const record: FinalizedCalculation = {
-        expression,
+        expression: expressionToEvaluate,
         result: result.formatted,
         createdAt: Date.now()
       };
 
       await addHistory(record.expression, record.result);
+      setLastAnswer(result.value);
+      setRepeatOperation(nextRepeat);
       setFinalized(record);
       setExpression(result.formatted);
       setSelection({
@@ -281,14 +357,64 @@ export default function CalculatorScreen() {
     }
   };
 
+  const handleMemoryKey = (key: (typeof memoryKeys)[number]) => {
+    vibrate();
+
+    if (key === "MC") {
+      setMemoryValue(null);
+      return;
+    }
+
+    if (key === "MR") {
+      if (memoryValue == null) {
+        setInputError(memoryMessage(true));
+        return;
+      }
+      applyPrefixTransform(
+        (prefix) => appendLiteral(prefix, formatCalculationNumber(memoryValue))
+      );
+      return;
+    }
+
+    if (key === "ANS") {
+      if (lastAnswer == null) {
+        setInputError(memoryMessage(true));
+        return;
+      }
+      applyPrefixTransform(
+        (prefix) => appendLiteral(prefix, formatCalculationNumber(lastAnswer))
+      );
+      return;
+    }
+
+    const value = currentValue();
+    if (value == null) {
+      setInputError(memoryMessage(false));
+      return;
+    }
+
+    const base = memoryValue ?? 0;
+    setMemoryValue(key === "M+" ? base + value : base - value);
+  };
+
   const handleScientificKey = (key: string) => {
+    vibrate();
+
     if (key === "ANGLE") {
       setAngleUnit(angleUnit === "DEG" ? "RAD" : "DEG");
       return;
     }
 
+    if (key === "SCI") {
+      void changeScientificMode(false);
+      return;
+    }
+
     if (key === "(" || key === ")") {
-      replaceSelection(key);
+      applyPrefixTransform(
+        (prefix) => appendParenthesis(prefix, key),
+        key === ")"
+      );
       return;
     }
 
@@ -299,47 +425,48 @@ export default function CalculatorScreen() {
       key === "log" ||
       key === "ln"
     ) {
-      replaceSelection(`${key}()`, key.length + 1);
+      applyPrefixTransform((prefix) => appendFunction(prefix, key));
       return;
     }
 
     if (key === "√") {
-      replaceSelection("sqrt()", 5);
+      applyPrefixTransform((prefix) => appendFunction(prefix, "sqrt"));
       return;
     }
 
     if (key === "π" || key === "e") {
-      replaceSelection(key);
+      applyPrefixTransform((prefix) => appendConstant(prefix, key));
       return;
     }
 
     if (key === "x²") {
-      replaceSelection("^2");
+      applyPrefixTransform(squareExpression, true);
       return;
     }
 
     if (key === "xʸ") {
-      replaceSelection("^");
+      applyPrefixTransform(appendPower, true);
       return;
     }
 
     if (key === "!") {
-      replaceSelection("!");
+      applyPrefixTransform(appendFactorial, true);
       return;
     }
 
     if (key === "1/x") {
-      const start = Math.min(selection.start, expression.length);
-      const end = Math.min(selection.end, expression.length);
+      const source = expression;
+      const start = Math.min(selection.start, source.length);
+      const end = Math.min(selection.end, source.length);
 
       if (start !== end && !finalized) {
-        const selected = expression.slice(start, end);
-        const inserted = `1/(${selected})`;
+        const selected = source.slice(start, end);
+        const inserted = `inv(${selected})`;
         const next =
-          expression.slice(0, start) + inserted + expression.slice(end);
+          source.slice(0, start) + inserted + source.slice(end);
         setEditingExpression(next, start + inserted.length);
       } else {
-        replaceSelection("1/()", 3);
+        setEditingExpression(reciprocalExpression(source));
       }
     }
   };
@@ -352,6 +479,44 @@ export default function CalculatorScreen() {
       : preview
         ? displayDigits(preview, numeralStyle)
         : "";
+
+  const clearLabel = expression || finalized || inputError ? "C" : "AC";
+
+  const renderMemoryRow = (compact = false) => (
+    <View style={[styles.memoryRow, compact ? styles.memoryRowCompact : null]}>
+      {memoryKeys.map((key) => {
+        const disabled = (key === "MC" || key === "MR") && memoryValue == null;
+        return (
+          <AnimatedPressable
+            key={key}
+            accessibilityRole="button"
+            accessibilityLabel={key}
+            accessibilityState={{ disabled }}
+            disabled={disabled}
+            onPress={() => handleMemoryKey(key)}
+            style={({ pressed }) => [
+              styles.memoryKey,
+              compact ? styles.memoryKeyCompact : null,
+              {
+                backgroundColor: pressed ? colors.primarySoft : "transparent",
+                opacity: disabled ? 0.35 : 1
+              }
+            ]}
+          >
+            <Text
+              style={[
+                styles.memoryKeyText,
+                compact ? styles.memoryKeyTextCompact : null,
+                { color: colors.primary }
+              ]}
+            >
+              {key}
+            </Text>
+          </AnimatedPressable>
+        );
+      })}
+    </View>
+  );
 
   const settingsButton = (
     <Link href="/settings" asChild>
@@ -402,6 +567,27 @@ export default function CalculatorScreen() {
             </Text>
 
             <View style={styles.headerActions}>
+              <AnimatedPressable
+                accessibilityRole="button"
+                accessibilityLabel={language === "fa" ? "حالت علمی" : "Scientific mode"}
+                onPress={() => {
+                  vibrate();
+                  void changeScientificMode(true);
+                }}
+                style={({ pressed }) => [
+                  styles.settingsButton,
+                  {
+                    backgroundColor: pressed ? colors.primarySoft : colors.surface
+                  }
+                ]}
+              >
+                <ScientificModeIcon
+                  active={false}
+                  color={colors.text}
+                  accent={colors.primary}
+                  background="transparent"
+                />
+              </AnimatedPressable>
               {settingsButton}
             </View>
           </View>
@@ -466,6 +652,15 @@ export default function CalculatorScreen() {
           </View>
         </View>
 
+        {memoryValue != null ? (
+          <Text
+            accessibilityLabel={language === "fa" ? "حافظه فعال" : "Memory active"}
+            style={[styles.memoryIndicator, { color: colors.primary }]}
+          >
+            M
+          </Text>
+        ) : null}
+
         <View
           style={[
             styles.keypadDivider,
@@ -529,23 +724,23 @@ export default function CalculatorScreen() {
             </View>
 
             <View style={styles.standardLandscapeGrid}>
+              {renderMemoryRow(true)}
               {standardRows.map((row) => (
                 <View key={row.join("-")} style={styles.landscapeStandardRow}>
                   {row.map((key) => (
                     <CalculatorKey
                       key={key}
                       label={
-                        key === "SCI"
-                          ? scientificMode
-                            ? t(language, "basicMode")
-                            : "√π"
+                        key === "AC"
+                          ? clearLabel
                           : /^[0-9]$/.test(key) || key === "."
                             ? displayDigits(key, numeralStyle)
                             : key
                       }
                       onPress={() => void handleStandardKey(key)}
+                      onLongPressAction={key === "⌫" ? clearCurrent : undefined}
                       emphasized={key === "="}
-                      operator={styledOperatorKeys.has(key)}
+                      operator={styledOperatorKeys.has(key) || key === "±"}
                       compact
                       theme={resolvedTheme}
                     />
@@ -556,23 +751,23 @@ export default function CalculatorScreen() {
           </View>
         ) : (
           <View style={styles.keypad}>
+            {renderMemoryRow()}
             {standardRows.map((row) => (
               <View key={row.join("-")} style={styles.row}>
                 {row.map((key) => (
                   <CalculatorKey
                     key={key}
                     label={
-                      key === "SCI"
-                        ? scientificMode
-                          ? t(language, "basicMode")
-                          : "√π"
+                      key === "AC"
+                        ? clearLabel
                         : /^[0-9]$/.test(key) || key === "."
                           ? displayDigits(key, numeralStyle)
                           : key
                     }
                     onPress={() => void handleStandardKey(key)}
+                    onLongPressAction={key === "⌫" ? clearCurrent : undefined}
                     emphasized={key === "="}
-                    operator={styledOperatorKeys.has(key)}
+                    operator={styledOperatorKeys.has(key) || key === "±"}
                     theme={resolvedTheme}
                   />
                 ))}
@@ -699,6 +894,13 @@ const styles = StyleSheet.create({
     fontSize: 20,
     minHeight: 24
   },
+  memoryIndicator: {
+    position: "absolute",
+    left: 18,
+    top: 70,
+    fontSize: 13,
+    fontWeight: "900"
+  },
   keypadDivider: {
     height: StyleSheet.hairlineWidth,
     width: "100%",
@@ -748,6 +950,34 @@ const styles = StyleSheet.create({
     minHeight: 0,
     flexDirection: "row",
     gap: 10
+  },
+  memoryRow: {
+    minHeight: 34,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginBottom: 4
+  },
+  memoryRowCompact: {
+    minHeight: 26,
+    marginBottom: 2
+  },
+  memoryKey: {
+    flex: 1,
+    minHeight: 32,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  memoryKeyCompact: {
+    minHeight: 24
+  },
+  memoryKeyText: {
+    fontSize: 12,
+    fontWeight: "800"
+  },
+  memoryKeyTextCompact: {
+    fontSize: 9
   },
   keypad: {
     paddingBottom: 8,
