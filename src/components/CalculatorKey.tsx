@@ -194,7 +194,7 @@ export function CalculatorKey({
               android: "backspace",
               web: "backspace"
             }}
-            size={compact ? (pressed ? 15 : 17) : pressed ? 22 : 25}
+            size={compact ? (pressed ? 15 : 17) : pressed ? 20 : 23}
             tintColor={textColor}
             style={styles.deleteIcon}
           />
@@ -213,8 +213,8 @@ export function CalculatorKey({
                     ? 12
                     : 15
                   : pressed
-                    ? 19.2
-                    : 24
+                    ? 18
+                    : 22
               }
             ]}
           >
@@ -265,7 +265,8 @@ const styles = StyleSheet.create({
     borderRightColor: "transparent"
   },
   roundButton: {
-    width: "20.5%",
+    width: "18.5%",
+    minHeight: 44,
     aspectRatio: 1,
     borderRadius: 999
   },

@@ -86,7 +86,7 @@ function scientificAccessibilityLabel(
       ? {
           "2nd": "توابع ثانویه",
           ANGLE: `واحد زاویه، ${angleUnit}`,
-          SCI: "خروج از حالت علمی",
+          SCI: "حالت ساده",
           "(": "پرانتز باز",
           ")": "پرانتز بسته",
           sin: "سینوس",
@@ -119,7 +119,7 @@ function scientificAccessibilityLabel(
       : {
           "2nd": "Secondary functions",
           ANGLE: `Angle unit, ${angleUnit}`,
-          SCI: "Exit scientific mode",
+          SCI: "Simple mode",
           "(": "Open parenthesis",
           ")": "Close parenthesis",
           sin: "Sine",
@@ -174,7 +174,7 @@ function ScientificModeIcon({
         }
       ]}
     >
-      <Text style={[styles.modeIconTop, { color: active ? accent : color }]}>√π</Text>
+      <Text style={[styles.modeIconTop, { color: active ? accent : color }]}>{active ? "+−" : "√π"}</Text>
       <View style={styles.modeIconDots}>
         <View style={[styles.modeDot, { backgroundColor: active ? accent : color }]} />
         <View style={[styles.modeDot, { backgroundColor: active ? accent : color }]} />
@@ -674,7 +674,7 @@ export default function CalculatorScreen() {
             !compact ? styles.scientificRowPortrait : null
           ]}
         >
-          {row.map((key) => {
+          {row.filter((key) => compact || key !== "SCI").map((key) => {
             const label = key === "ANGLE" ? angleUnit : key;
             const control = rowIndex === 0;
             const activeSecond = key === "2nd" && secondFunction;
@@ -708,7 +708,14 @@ export default function CalculatorScreen() {
                   }
                 ]}
               >
-                {({ pressed }) => (
+                {({ pressed }) => key === "SCI" ? (
+                  <ScientificModeIcon
+                    active
+                    color={colors.text}
+                    accent={colors.primary}
+                    background="transparent"
+                  />
+                ) : (
                   <Text
                     maxFontSizeMultiplier={1.35}
                     adjustsFontSizeToFit
@@ -812,8 +819,8 @@ export default function CalculatorScreen() {
           scientificLandscape ? styles.pageLandscape : null
         ]}
       >
-        {!scientificMode ? (
-          <View style={styles.header}>
+        {!scientificLandscape ? (
+          <View style={[styles.header, scientificMode && styles.headerScientific]}>
             <Text
               style={[
                 styles.title,
@@ -826,10 +833,13 @@ export default function CalculatorScreen() {
             <View style={styles.headerActions}>
               <AnimatedPressable
                 accessibilityRole="button"
-                accessibilityLabel={language === "fa" ? "حالت علمی" : "Scientific mode"}
+                accessibilityLabel={scientificMode
+                  ? scientificAccessibilityLabel("SCI", angleUnit, language)
+                  : language === "fa" ? "حالت علمی" : "Scientific mode"}
+                accessibilityState={{ selected: scientificMode }}
                 onPress={() => {
                   vibrate();
-                  void changeScientificMode(true);
+                  void changeScientificMode(!scientificMode);
                 }}
                 style={({ pressed }) => [
                   styles.settingsButton,
@@ -839,7 +849,7 @@ export default function CalculatorScreen() {
                 ]}
               >
                 <ScientificModeIcon
-                  active={false}
+                  active={scientificMode}
                   color={colors.text}
                   accent={colors.primary}
                   background="transparent"
@@ -987,6 +997,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 8
   },
+  headerScientific: {
+    minHeight: 44
+  },
   title: {
     fontSize: 24,
     fontWeight: "800",
@@ -1042,8 +1055,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between"
   },
   displayScientificPortrait: {
-    flex: 0,
-    minHeight: 132,
+    flex: 1,
+    minHeight: 144,
     paddingTop: 4,
     paddingBottom: 8
   },
@@ -1122,7 +1135,7 @@ const styles = StyleSheet.create({
   },
   scientificGridPortrait: {
     flex: 0,
-    gap: 8
+    gap: 5
   },
   scientificRow: {
     height: 32,
@@ -1131,7 +1144,7 @@ const styles = StyleSheet.create({
     gap: 8
   },
   scientificRowPortrait: {
-    height: 44,
+    height: 40,
     gap: 7
   },
   scientificKey: {
@@ -1144,7 +1157,7 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   scientificKeyPortrait: {
-    height: 44,
+    height: 40,
     borderRadius: 16
   },
   scientificKeyText: {
@@ -1156,12 +1169,13 @@ const styles = StyleSheet.create({
     fontWeight: "800"
   },
   scientificPortraitScroll: {
-    flex: 1
+    flexGrow: 0,
+    flexShrink: 1
   },
   scientificPortraitContent: {
-    paddingTop: 8,
-    paddingBottom: 12,
-    gap: 12
+    paddingTop: 5,
+    paddingBottom: 6,
+    gap: 8
   },
   standardLandscapeGrid: {
     flex: 1.4,
@@ -1204,7 +1218,7 @@ const styles = StyleSheet.create({
   },
   keypad: {
     paddingBottom: 8,
-    gap: 9
+    gap: 6
   },
   row: {
     flexDirection: "row",

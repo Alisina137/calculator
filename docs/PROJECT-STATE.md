@@ -221,3 +221,9 @@ Phase 9 — History 2.0.
 - Restored the original npm test command and registered all calculator-input regression tests through the existing calculation test entry point. Do not change package.json scripts merely to register new tests. Native-affecting scripts must remain fingerprinted.
 - The dependency lockfile is committed. Use npm ci for reproducible installs. GitHub Actions uses a pinned EAS CLI and only publishes verified phase-completion or manually dispatched preview updates for a runtime with a finished matching APK. No native build or production publish is automatic.
 - Linux CI previously computed a third fingerprint; do not assume compatibility until the new CI and device checks confirm it. Runtime mismatch must block publication. Never force an incompatible runtime.
+
+## Phase 8.2 compact calculator layout
+- Reduced portrait numeric key width from 20.5% to 18.5%, numeric label size from 24 to 22, and row gap from 9 to 6. Preserve the compact landscape layout and touch targets.
+- Scientific portrait keys are 40 high with smaller gaps and a flexible display; overflow remains scrollable.
+- Portrait header mode control now toggles both directions with a scientific (√π) or simple (+−) icon according to the current mode. Landscape retains the simple-mode icon in the scientific control row. Existing expressions and calculation state are preserved.
+- JavaScript/TypeScript-only update; native runtime settings unchanged. Device layout acceptance remains pending.
