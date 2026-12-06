@@ -147,3 +147,16 @@ Final physical-device regression and release asset/store preparation remain pend
 
 ## Next milestone
 Run release verification, create/install the preview APK, complete physical-device testing, capture real Play screenshots, then build and submit the production AAB.
+
+
+## SDW v8 deployment baseline
+- Workflow authority updated to Software Development Workflow v8.
+- Client scope is mobile-only; Netlify is intentionally not used.
+- Expo Update is configured for SDK 57 with the existing EAS project identity.
+- EAS preview uses the `preview` channel/environment and Android APK output.
+- EAS production uses the `production` channel/environment and Android App Bundle output.
+- Runtime compatibility uses the Expo fingerprint policy.
+- Routine compatible JS/TS/UI/asset changes should use EAS Update; native/runtime changes require a new build.
+- A minimal Render API is included for service health, release metadata and the public privacy-policy endpoint.
+- Calculator calculations/history remain local-first and do not depend on backend availability.
+- No database is required for the current backend because it stores no application records.
