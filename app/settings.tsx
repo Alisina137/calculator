@@ -9,8 +9,7 @@ import { numeralStyleOptionsForLanguage } from "@/i18n/numeralStyles";
 import { colorsFor } from "@/theme/colors";
 import type { AppLanguage, NumeralStyle, ThemePreference } from "@/context/AppPreferencesContext";
 import { useState } from "react";
-
-const PRIVACY_POLICY_URL = "https://calculator-api-alisina.onrender.com/privacy";
+import { PRIVACY_POLICY_URL } from "@/config/backend";
 
 export default function SettingsScreen() {
   const prefs = useAppPreferences();
