@@ -86,6 +86,12 @@ function tokenize(expression: string): Token[] {
       continue;
     }
 
+    if (input.startsWith("mod", index)) {
+      tokens.push({ type: "operator", value: "mod" });
+      index += 3;
+      continue;
+    }
+
     if (isLetter(character)) {
       let identifier = "";
       while (
