@@ -163,3 +163,27 @@ Run release verification, create/install the preview APK, complete physical-devi
 
 - Active Render API: https://calculator-api-alisina.onrender.com (manual deploys; auto-deploy disabled).
 - Public privacy policy: https://calculator-api-alisina.onrender.com/privacy and is linked from mobile Settings.
+
+
+## Phase 7 implemented outcomes
+- Added dedicated sign toggle (±) to the standard calculator keypad.
+- Added persistent calculator memory controls: MC, MR, M+ and M−.
+- Added persistent ANS support for the most recent successful result.
+- Added repeat-equals behavior for the last applicable arithmetic operation.
+- Routed keypad entry through smart input helpers for operator replacement, decimal protection and implicit multiplication.
+- Added implicit multiplication support in the evaluation engine for expressions such as 2π, 2(3+4) and 2sin(30).
+- Added clearer C/AC behavior and long-press backspace to clear the current expression.
+- Connected the existing haptics preference to calculator, memory and scientific controls using the platform vibration capability without adding a native dependency.
+- Moved scientific-mode entry to a dedicated header control and retained an in-mode exit control.
+- Added persistent memory and last-answer state using AsyncStorage.
+- Added duplicate-history protection for identical consecutive finalized calculations.
+- Added a specific unmatched-parenthesis calculation error.
+- Expanded automated regression coverage for smart input rules, repeat-equals extraction, implicit multiplication and malformed expressions.
+
+## Phase 7 verification
+- GitHub Full App Verification run #35 passed on main after the Phase 7 implementation.
+- No new native dependency was introduced; Phase 7 is compatible with the existing EAS Update runtime.
+- Render backend and Netlify are unchanged for this mobile-only calculator phase.
+
+## Next milestone
+Phase 8 — Scientific Calculator 2.0.
