@@ -100,8 +100,26 @@ jobs:
           eas fingerprint:generate --platform android --environment preview --json --non-interactive > "$RUNNER_TEMP/fingerprint-raw.json"
           sed -n '/^{/,$p' "$RUNNER_TEMP/fingerprint-raw.json" > "$RUNNER_TEMP/fingerprint.json"
           runtime=$(jq -er '.hash | select(type == "string" and test("^[a-f0-9]{40,64}$"))' "$RUNNER_TEMP/fingerprint.json")
-          echo "Android preview runtime: $runtime" >> "$GITHUB_STEP_SUMMARY"
           eas build:list --platform android --build-profile preview --channel preview --status finished --runtime-version "$runtime" --limit 1 --json --non-interactive > "$RUNNER_TEMP/matching-builds.json"
+          if ! jq -e 'type == "array" and length > 0' "$RUNNER_TEMP/matching-builds.json" >/dev/null; then
+            # Windows checkout of these two fingerprinted files can use CRLF.
+            # Only try the equivalent line endings; never force a runtime hash.
+            python3 - <<'PY'
+          from pathlib import Path
+          for name in (".gitignore", "eas.json"):
+              p = Path(name)
+              raw = p.read_bytes()
+              normalized = raw.replace(b"\r\n", b"\n")
+              assert b"\r" not in normalized, f"Unexpected line endings in {name}"
+              p.write_bytes(normalized.replace(b"\n", b"\r\n"))
+          PY
+            git -c core.autocrlf=true diff --exit-code -- .gitignore eas.json
+            eas fingerprint:generate --platform android --environment preview --json --non-interactive > "$RUNNER_TEMP/fingerprint-raw.json"
+            sed -n '/^{/,$p' "$RUNNER_TEMP/fingerprint-raw.json" > "$RUNNER_TEMP/fingerprint.json"
+            runtime=$(jq -er '.hash | select(type == "string" and test("^[a-f0-9]{40,64}$"))' "$RUNNER_TEMP/fingerprint.json")
+            eas build:list --platform android --build-profile preview --channel preview --status finished --runtime-version "$runtime" --limit 1 --json --non-interactive > "$RUNNER_TEMP/matching-builds.json"
+          fi
+          echo "Android preview runtime: $runtime" >> "$GITHUB_STEP_SUMMARY"
           if ! jq -e 'type == "array" and length > 0' "$RUNNER_TEMP/matching-builds.json" >/dev/null; then
             echo "::error::No finished preview APK matches $runtime. Investigate fingerprint changes; do not override runtime compatibility or automatically build."
             echo "Blocked: no compatible preview APK. A fingerprint comparison or new approved APK is needed." >> "$GITHUB_STEP_SUMMARY"
