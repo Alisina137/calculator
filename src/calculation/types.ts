@@ -2,6 +2,7 @@ export type CalculationErrorCode =
   | "INCOMPLETE_EXPRESSION"
   | "DIVIDE_BY_ZERO"
   | "INVALID_NUMBER"
+  | "UNMATCHED_PARENTHESIS"
   | "MATH_DOMAIN"
   | "OVERFLOW";
 
