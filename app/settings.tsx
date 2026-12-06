@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Alert, Modal, SafeAreaView, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Alert, Linking, Modal, SafeAreaView, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
 import { useAppPreferences } from "@/context/AppPreferencesContext";
 import { useCalculator } from "@/context/CalculatorContext";
@@ -9,6 +9,8 @@ import { numeralStyleOptionsForLanguage } from "@/i18n/numeralStyles";
 import { colorsFor } from "@/theme/colors";
 import type { AppLanguage, NumeralStyle, ThemePreference } from "@/context/AppPreferencesContext";
 import { useState } from "react";
+
+const PRIVACY_POLICY_URL = "https://calculator-api-alisina.onrender.com/privacy";
 
 export default function SettingsScreen() {
   const prefs = useAppPreferences();
@@ -117,6 +119,22 @@ export default function SettingsScreen() {
 
         <SettingGroup title={t(prefs.language, "privacy")} theme={prefs.resolvedTheme} language={prefs.language}>
           <Text style={[styles.body, { color: colors.muted, textAlign: align, writingDirection: direction }]}>{t(prefs.language, "privacyBody")}</Text>
+          <AnimatedPressable
+            accessibilityRole="link"
+            accessibilityLabel={t(prefs.language, "privacy")}
+            onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
+            style={({ pressed }) => [
+              styles.privacyLink,
+              {
+                backgroundColor: pressed ? colors.primarySoft : colors.background,
+                borderColor: pressed ? colors.primary : colors.border
+              }
+            ]}
+          >
+            <Text style={[styles.optionText, { color: colors.primary, writingDirection: direction }]}>
+              {t(prefs.language, "privacy")}
+            </Text>
+          </AnimatedPressable>
         </SettingGroup>
       </ScrollView>
     </SafeAreaView>
@@ -401,5 +419,6 @@ const styles = StyleSheet.create({
   option: { minHeight: 48, borderRadius: 15, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
   optionText: { fontSize: 15, fontWeight: "700", textAlign: "center", writingDirection: "rtl" },
   switchRow: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  body: { fontSize: 15, lineHeight: 23, textAlign: "right", writingDirection: "rtl" }
+  body: { fontSize: 15, lineHeight: 23, textAlign: "right", writingDirection: "rtl" },
+  privacyLink: { minHeight: 48, marginTop: 14, borderRadius: 15, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 }
 });
