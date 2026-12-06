@@ -88,7 +88,10 @@ function tokenize(expression: string): Token[] {
 
     if (isLetter(character)) {
       let identifier = "";
-      while (index < input.length && isLetter(input[index])) {
+      while (
+        index < input.length &&
+        (isLetter(input[index]) || isDigit(input[index]))
+      ) {
         identifier += input[index];
         index += 1;
       }
