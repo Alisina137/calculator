@@ -28,7 +28,7 @@ export function CalculatorKey({
   const { language, hapticsEnabled } = useAppPreferences();
   const [showTooltip, setShowTooltip] = useState(false);
   const longPressTriggered = useRef(false);
-  const isClear = label === "AC";
+  const isClear = label === "AC" || label === "C";
   const isDelete = label === "⌫";
   const tooltipEligible = (operator || emphasized) && !onLongPressAction;
   const triggerOnPressIn = !tooltipEligible && !onLongPressAction;
@@ -47,6 +47,7 @@ export function CalculatorKey({
       language === "fa"
         ? {
             AC: "پاک کردن همه",
+            C: "پاک کردن ورودی",
             "⌫": "حذف",
             "%": "درصد",
             "÷": "تقسیم",
@@ -57,6 +58,7 @@ export function CalculatorKey({
           }
         : {
             AC: "Clear all",
+            C: "Clear entry",
             "⌫": "Delete",
             "%": "Percent",
             "÷": "Divide",
