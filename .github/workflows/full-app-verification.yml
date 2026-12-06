@@ -21,7 +21,8 @@ jobs:
           node-version: 24
 
       - name: Install dependencies
-        run: npm install
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
 
       - name: Expo dependency compatibility
         run: npm run compat
@@ -48,3 +49,73 @@ jobs:
           sleep 2
           curl --fail http://127.0.0.1:10000/health
           kill $SERVER_PID
+
+  publish-preview:
+    name: Publish verified Android preview
+    needs: verify
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'push' &&
+        (contains(github.event.head_commit.message, '[preview]') ||
+         startsWith(github.event.head_commit.message, 'Record Phase'))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    concurrency:
+      group: calculator-android-preview
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Require reproducible dependency lock
+        run: |
+          if [ ! -f package-lock.json ]; then
+            echo "::error::Commit package-lock.json before publishing. Without a lockfile, native dependency versions can drift."
+            exit 1
+          fi
+          npm ci
+      - name: Install EAS CLI
+        run: npm install --global eas-cli
+      - name: Authenticate, check runtime and publish once
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          CI: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${EXPO_TOKEN:-}" ]; then
+            echo "::error::EXPO_TOKEN repository secret is missing."
+            exit 1
+          fi
+          eas whoami
+          eas --version
+          if [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]; then
+            echo "Skipped: a newer main commit exists." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          eas fingerprint:generate --platform android --environment preview --json --non-interactive > "$RUNNER_TEMP/fingerprint-raw.json"
+          sed -n '/^{/,$p' "$RUNNER_TEMP/fingerprint-raw.json" > "$RUNNER_TEMP/fingerprint.json"
+          runtime=$(jq -er '.hash | select(type == "string" and test("^[a-f0-9]{40,64}$"))' "$RUNNER_TEMP/fingerprint.json")
+          echo "Android preview runtime: $runtime" >> "$GITHUB_STEP_SUMMARY"
+          eas build:list --platform android --build-profile preview --channel preview --status finished --runtime-version "$runtime" --limit 1 --json --non-interactive > "$RUNNER_TEMP/matching-builds.json"
+          if ! jq -e 'type == "array" and length > 0' "$RUNNER_TEMP/matching-builds.json" >/dev/null; then
+            echo "::error::No finished preview APK matches $runtime. Investigate fingerprint changes; do not override runtime compatibility or automatically build."
+            echo "Blocked: no compatible preview APK. A fingerprint comparison or new approved APK is needed." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          message="Verified preview $GITHUB_SHA"
+          eas update:list --branch preview --platform android --runtime-version "$runtime" --limit 50 --json --non-interactive > "$RUNNER_TEMP/preview-updates.json"
+          if jq -e --arg message "$message" '.. | objects | select(.message? == $message)' "$RUNNER_TEMP/preview-updates.json" >/dev/null; then
+            echo "Skipped: this commit was already published for this runtime." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]; then
+            echo "Skipped: a newer main commit exists." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          eas update --channel preview --platform android --environment preview --message "$message" --non-interactive | tee "$RUNNER_TEMP/eas-publish.log"
+          printf '\nPublished preview from commit `%s`. See EAS publication output for update group and runtime.\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
