@@ -177,16 +177,27 @@ class Parser {
   private parseMultiplicative(): number {
     let left = this.parseUnary();
 
-    while (this.matchOperator("*") || this.matchOperator("/")) {
-      const operator = this.previousOperator();
-      const right = this.parseUnary();
+    while (true) {
+      if (this.matchOperator("*") || this.matchOperator("/")) {
+        const operator = this.previousOperator();
+        const right = this.parseUnary();
 
-      if (operator === "/" && right === 0) {
-        throw new CalculatorParseError("DIVIDE_BY_ZERO");
+        if (operator === "/" && right === 0) {
+          throw new CalculatorParseError("DIVIDE_BY_ZERO");
+        }
+
+        left = operator === "*" ? left * right : left / right;
+        this.assertFinite(left);
+        continue;
       }
 
-      left = operator === "*" ? left * right : left / right;
-      this.assertFinite(left);
+      if (this.canStartImplicitFactor()) {
+        left *= this.parseUnary();
+        this.assertFinite(left);
+        continue;
+      }
+
+      break;
     }
 
     return left;
@@ -337,6 +348,17 @@ class Parser {
     return this.angleUnit === "DEG" ? (value * Math.PI) / 180 : value;
   }
 
+  private canStartImplicitFactor() {
+    const token = this.tokens[this.index];
+    return Boolean(
+      token &&
+      (token.type === "number" ||
+        token.type === "constant" ||
+        token.type === "function" ||
+        token.type === "lparen")
+    );
+  }
+
   private matchOperator(operator: Operator) {
     const token = this.tokens[this.index];
 
@@ -389,6 +411,13 @@ export function evaluateExpression(
   angleUnit: AngleUnit = "DEG"
 ): CalculationResult {
   try {
+    const canonical = canonicalizeExpression(expression);
+    const opens = [...canonical].filter((character) => character === "(").length;
+    const closes = [...canonical].filter((character) => character === ")").length;
+    if (opens !== closes) {
+      throw new CalculatorParseError("UNMATCHED_PARENTHESIS");
+    }
+
     const tokens = tokenize(expression);
     const value = new Parser(tokens, angleUnit).parse();
 
