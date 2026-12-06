@@ -3,9 +3,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import {
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   Vibration,
   View
 } from "react-native";
@@ -19,17 +21,21 @@ import {
   appendFactorial,
   appendFunction,
   appendLiteral,
+  appendModulo,
   appendOperator,
   appendParenthesis,
   appendPercent,
   appendPower,
+  appendRandom,
   backspaceExpression,
   buildRepeatedExpression,
   extractRepeatOperation,
+  nthRootTemplate,
   reciprocalExpression,
   squareExpression,
   toggleSign,
   type RepeatOperation,
+  type ScientificFunctionName,
   isExpressionReadyForEquals
 } from "@/calculation/calculatorInput";
 import {
@@ -56,12 +62,18 @@ const standardRows = [
 
 const styledOperatorKeys = new Set(["AC", "⌫", "%", "÷", "×", "−", "+"]);
 
-const scientificRows = [
-  ["ANGLE", "SCI", "(", ")"],
-  ["sin", "cos", "tan"],
-  ["ln", "log", "1/x"],
-  ["√", "x²", "xʸ"],
-  ["!", "π", "e"]
+const primaryScientificRows = [
+  ["2nd", "ANGLE", "SCI", "(", ")"],
+  ["sin", "cos", "tan", "ln", "log"],
+  ["√", "x²", "xʸ", "1/x", "!"],
+  ["π", "e", "|x|", "floor", "ceil"]
+];
+
+const secondaryScientificRows = [
+  ["2nd", "ANGLE", "SCI", "(", ")"],
+  ["sin⁻¹", "cos⁻¹", "tan⁻¹", "sinh", "cosh"],
+  ["tanh", "eˣ", "10ˣ", "ⁿ√x", "mod"],
+  ["RND", "π", "e", "floor", "ceil"]
 ];
 
 function scientificAccessibilityLabel(
@@ -72,35 +84,67 @@ function scientificAccessibilityLabel(
   const labels: Record<string, string> =
     language === "fa"
       ? {
+          "2nd": "توابع ثانویه",
           ANGLE: `واحد زاویه، ${angleUnit}`,
+          SCI: "خروج از حالت علمی",
           "(": "پرانتز باز",
           ")": "پرانتز بسته",
           sin: "سینوس",
           cos: "کسینوس",
           tan: "تانژانت",
+          "sin⁻¹": "آرک سینوس",
+          "cos⁻¹": "آرک کسینوس",
+          "tan⁻¹": "آرک تانژانت",
+          sinh: "سینوس هذلولوی",
+          cosh: "کسینوس هذلولوی",
+          tanh: "تانژانت هذلولوی",
           ln: "لگاریتم طبیعی",
           log: "لگاریتم ده‌دهی",
           "1/x": "معکوس",
           "√": "ریشه دوم",
           "x²": "توان دو",
           "xʸ": "توان دلخواه",
+          "ⁿ√x": "ریشه مرتبه دلخواه",
+          "eˣ": "ای به توان ایکس",
+          "10ˣ": "ده به توان ایکس",
+          "|x|": "قدر مطلق",
+          mod: "باقی‌مانده تقسیم",
+          floor: "گرد کردن به پایین",
+          ceil: "گرد کردن به بالا",
+          RND: "عدد تصادفی",
           "!": "فاکتوریل",
           "π": "عدد پی",
           e: "عدد اویلر"
         }
       : {
+          "2nd": "Secondary functions",
           ANGLE: `Angle unit, ${angleUnit}`,
+          SCI: "Exit scientific mode",
           "(": "Open parenthesis",
           ")": "Close parenthesis",
           sin: "Sine",
           cos: "Cosine",
           tan: "Tangent",
+          "sin⁻¹": "Inverse sine",
+          "cos⁻¹": "Inverse cosine",
+          "tan⁻¹": "Inverse tangent",
+          sinh: "Hyperbolic sine",
+          cosh: "Hyperbolic cosine",
+          tanh: "Hyperbolic tangent",
           ln: "Natural logarithm",
           log: "Base ten logarithm",
           "1/x": "Reciprocal",
           "√": "Square root",
           "x²": "Square",
           "xʸ": "Power",
+          "ⁿ√x": "Nth root",
+          "eˣ": "e to the power x",
+          "10ˣ": "10 to the power x",
+          "|x|": "Absolute value",
+          mod: "Modulo",
+          floor: "Floor",
+          ceil: "Ceiling",
+          RND: "Random number",
           "!": "Factorial",
           "π": "Pi",
           e: "Euler's number"
@@ -161,19 +205,24 @@ export default function CalculatorScreen() {
   const colors = colorsFor(resolvedTheme);
   const align = textAlignment(language);
   const direction = textDirection(language);
+  const { width, height } = useWindowDimensions();
+  const scientificLandscape = scientificMode && width > height;
   const [finalized, setFinalized] = useState<FinalizedCalculation | null>(null);
   const [inputError, setInputError] = useState<string | null>(null);
   const [selection, setSelection] = useState({ start: 0, end: 0 });
   const [repeatOperation, setRepeatOperation] = useState<RepeatOperation | null>(null);
+  const [secondFunction, setSecondFunction] = useState(false);
 
   useEffect(() => {
     if (!hydrated) return;
 
-    const lock = scientificMode
-      ? ScreenOrientation.OrientationLock.LANDSCAPE
-      : ScreenOrientation.OrientationLock.PORTRAIT_UP;
-
-    ScreenOrientation.lockAsync(lock).catch(() => undefined);
+    if (scientificMode) {
+      ScreenOrientation.unlockAsync().catch(() => undefined);
+    } else {
+      ScreenOrientation.lockAsync(
+        ScreenOrientation.OrientationLock.PORTRAIT_UP
+      ).catch(() => undefined);
+    }
   }, [scientificMode, hydrated]);
 
   useEffect(() => {
@@ -270,15 +319,18 @@ export default function CalculatorScreen() {
 
   const changeScientificMode = async (next: boolean) => {
     setScientificMode(next);
+    if (!next) setSecondFunction(false);
 
     try {
-      await ScreenOrientation.lockAsync(
-        next
-          ? ScreenOrientation.OrientationLock.LANDSCAPE
-          : ScreenOrientation.OrientationLock.PORTRAIT_UP
-      );
+      if (next) {
+        await ScreenOrientation.unlockAsync();
+      } else {
+        await ScreenOrientation.lockAsync(
+          ScreenOrientation.OrientationLock.PORTRAIT_UP
+        );
+      }
     } catch {
-      // The UI state still changes even if the device refuses an orientation lock.
+      // The UI state still changes even if the device refuses an orientation change.
     }
   };
 
@@ -397,8 +449,69 @@ export default function CalculatorScreen() {
     setMemoryValue(key === "M+" ? base + value : base - value);
   };
 
+  const applyScientificFunction = (name: ScientificFunctionName) => {
+    const source = expression;
+    const start = Math.min(selection.start, source.length);
+    const end = Math.min(selection.end, source.length);
+
+    if (start !== end && !finalized) {
+      const selected = source.slice(start, end);
+      const inserted = `${name}(${selected})`;
+      const next = source.slice(0, start) + inserted + source.slice(end);
+      setEditingExpression(next, start + inserted.length);
+      return;
+    }
+
+    if (finalized && source) {
+      const next = `${name}(${source})`;
+      setEditingExpression(next, next.length);
+      return;
+    }
+
+    applyPrefixTransform((prefix) => appendFunction(prefix, name));
+  };
+
+  const applyPowerToSelection = (square: boolean) => {
+    const source = expression;
+    const start = Math.min(selection.start, source.length);
+    const end = Math.min(selection.end, source.length);
+
+    if (start !== end && !finalized) {
+      const selected = source.slice(start, end);
+      const inserted = `(${selected})^${square ? "2" : ""}`;
+      const next = source.slice(0, start) + inserted + source.slice(end);
+      setEditingExpression(next, start + inserted.length);
+      return;
+    }
+
+    applyPrefixTransform(square ? squareExpression : appendPower, true);
+  };
+
+  const applyNthRoot = () => {
+    const source = expression;
+    const start = Math.min(selection.start, source.length);
+    const end = Math.min(selection.end, source.length);
+
+    if (start !== end && !finalized) {
+      const selected = source.slice(start, end);
+      const inserted = `(${selected})^(1/)`;
+      const next = source.slice(0, start) + inserted + source.slice(end);
+      setEditingExpression(next, start + inserted.length - 1);
+      return;
+    }
+
+    const template = nthRootTemplate(source);
+    if (!template.expression) return;
+    setEditingExpression(template.expression, template.caret);
+  };
+
   const handleScientificKey = (key: string) => {
     vibrate();
+
+    if (key === "2nd") {
+      setSecondFunction((current) => !current);
+      return;
+    }
 
     if (key === "ANGLE") {
       setAngleUnit(angleUnit === "DEG" ? "RAD" : "DEG");
@@ -418,19 +531,29 @@ export default function CalculatorScreen() {
       return;
     }
 
-    if (
-      key === "sin" ||
-      key === "cos" ||
-      key === "tan" ||
-      key === "log" ||
-      key === "ln"
-    ) {
-      applyPrefixTransform((prefix) => appendFunction(prefix, key));
-      return;
-    }
+    const functionMap: Partial<Record<string, ScientificFunctionName>> = {
+      sin: "sin",
+      cos: "cos",
+      tan: "tan",
+      "sin⁻¹": "asin",
+      "cos⁻¹": "acos",
+      "tan⁻¹": "atan",
+      sinh: "sinh",
+      cosh: "cosh",
+      tanh: "tanh",
+      ln: "ln",
+      log: "log",
+      "√": "sqrt",
+      "eˣ": "exp",
+      "10ˣ": "pow10",
+      "|x|": "abs",
+      floor: "floor",
+      ceil: "ceil"
+    };
 
-    if (key === "√") {
-      applyPrefixTransform((prefix) => appendFunction(prefix, "sqrt"));
+    const functionName = functionMap[key];
+    if (functionName) {
+      applyScientificFunction(functionName);
       return;
     }
 
@@ -440,12 +563,27 @@ export default function CalculatorScreen() {
     }
 
     if (key === "x²") {
-      applyPrefixTransform(squareExpression, true);
+      applyPowerToSelection(true);
       return;
     }
 
     if (key === "xʸ") {
-      applyPrefixTransform(appendPower, true);
+      applyPowerToSelection(false);
+      return;
+    }
+
+    if (key === "ⁿ√x") {
+      applyNthRoot();
+      return;
+    }
+
+    if (key === "mod") {
+      applyPrefixTransform(appendModulo, true);
+      return;
+    }
+
+    if (key === "RND") {
+      applyPrefixTransform(appendRandom);
       return;
     }
 
@@ -481,6 +619,9 @@ export default function CalculatorScreen() {
         : "";
 
   const clearLabel = expression || finalized || inputError ? "C" : "AC";
+  const scientificRows = secondFunction
+    ? secondaryScientificRows
+    : primaryScientificRows;
 
   const renderMemoryRow = (compact = false) => (
     <View style={[styles.memoryRow, compact ? styles.memoryRowCompact : null]}>
@@ -518,6 +659,121 @@ export default function CalculatorScreen() {
     </View>
   );
 
+  const renderScientificGrid = (compact = false) => (
+    <View
+      style={[
+        styles.scientificGrid,
+        !compact ? styles.scientificGridPortrait : null
+      ]}
+    >
+      {scientificRows.map((row, rowIndex) => (
+        <View
+          key={row.join("-")}
+          style={[
+            styles.scientificRow,
+            !compact ? styles.scientificRowPortrait : null
+          ]}
+        >
+          {row.map((key) => {
+            const label = key === "ANGLE" ? angleUnit : key;
+            const control = rowIndex === 0;
+            const activeSecond = key === "2nd" && secondFunction;
+
+            return (
+              <AnimatedPressable
+                key={key}
+                accessibilityRole="button"
+                accessibilityLabel={scientificAccessibilityLabel(key, angleUnit, language)}
+                accessibilityState={key === "2nd" ? { selected: secondFunction } : undefined}
+                hitSlop={compact ? 6 : 3}
+                onPress={() => handleScientificKey(key)}
+                style={({ pressed }) => [
+                  styles.scientificKey,
+                  !compact ? styles.scientificKeyPortrait : null,
+                  {
+                    backgroundColor: activeSecond
+                      ? colors.primary
+                      : pressed || control
+                        ? colors.primarySoft
+                        : rowIndex === 3
+                          ? colors.surface
+                          : colors.key,
+                    borderColor:
+                      activeSecond
+                        ? colors.primary
+                        : resolvedTheme === "dark"
+                          ? "rgba(255,255,255,0.06)"
+                          : "rgba(58,92,110,0.10)",
+                    boxShadow: "0 1px 2px rgba(54, 78, 89, 0.12)"
+                  }
+                ]}
+              >
+                {({ pressed }) => (
+                  <Text
+                    maxFontSizeMultiplier={1.35}
+                    adjustsFontSizeToFit
+                    numberOfLines={1}
+                    style={[
+                      styles.scientificKeyText,
+                      !compact ? styles.scientificKeyTextPortrait : null,
+                      {
+                        color: activeSecond
+                          ? "#FFFFFF"
+                          : control
+                            ? colors.primary
+                            : colors.text,
+                        fontSize: compact
+                          ? pressed
+                            ? 9.2
+                            : 11
+                          : pressed
+                            ? 12
+                            : 14
+                      }
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                )}
+              </AnimatedPressable>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+
+  const renderStandardGrid = (compact = false) => (
+    <View style={compact ? styles.standardLandscapeGrid : styles.keypad}>
+      {renderMemoryRow(compact)}
+      {standardRows.map((row) => (
+        <View
+          key={row.join("-")}
+          style={compact ? styles.landscapeStandardRow : styles.row}
+        >
+          {row.map((key) => (
+            <CalculatorKey
+              key={key}
+              label={
+                key === "AC"
+                  ? clearLabel
+                  : /^[0-9]$/.test(key) || key === "."
+                    ? displayDigits(key, numeralStyle)
+                    : key
+              }
+              onPress={() => void handleStandardKey(key)}
+              onLongPressAction={key === "⌫" ? clearCurrent : undefined}
+              emphasized={key === "="}
+              operator={styledOperatorKeys.has(key) || key === "±"}
+              compact={compact}
+              theme={resolvedTheme}
+            />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+
   const settingsButton = (
     <Link href="/settings" asChild>
       <AnimatedPressable
@@ -552,7 +808,8 @@ export default function CalculatorScreen() {
       <View
         style={[
           styles.page,
-          scientificMode ? styles.pageLandscape : null
+          scientificMode ? styles.pageScientific : null,
+          scientificLandscape ? styles.pageLandscape : null
         ]}
       >
         {!scientificMode ? (
@@ -596,7 +853,11 @@ export default function CalculatorScreen() {
         <View
           style={[
             styles.display,
-            scientificMode ? styles.displayLandscape : null
+            scientificLandscape
+              ? styles.displayLandscape
+              : scientificMode
+                ? styles.displayScientificPortrait
+                : null
           ]}
         >
           <TextInput
@@ -620,7 +881,11 @@ export default function CalculatorScreen() {
             scrollEnabled
             style={[
               styles.expressionInput,
-              scientificMode ? styles.expressionLandscape : null,
+              scientificLandscape
+                ? styles.expressionLandscape
+                : scientificMode
+                  ? styles.expressionScientificPortrait
+                  : null,
               { color: resolvedTheme === "dark" ? colors.text : "#2F6A87" }
             ]}
           />
@@ -628,7 +893,7 @@ export default function CalculatorScreen() {
           <View
             style={[
               styles.resultContainer,
-              scientificMode ? styles.resultContainerLandscape : null
+              scientificLandscape ? styles.resultContainerLandscape : null
             ]}
           >
             <Text
@@ -636,7 +901,11 @@ export default function CalculatorScreen() {
               numberOfLines={2}
               style={[
                 styles.preview,
-                scientificMode ? styles.previewLandscape : null,
+                scientificLandscape
+                  ? styles.previewLandscape
+                  : scientificMode
+                    ? styles.previewScientificPortrait
+                    : null,
                 inputError ? styles.previewError : styles.previewMath,
                 {
                   color: inputError
@@ -669,111 +938,23 @@ export default function CalculatorScreen() {
         />
 
         {scientificMode ? (
-          <View style={styles.landscapeKeyArea}>
-            <View style={styles.scientificGrid}>
-              {scientificRows.map((row) => (
-                <View key={row.join("-")} style={styles.scientificRow}>
-                  {row.map((key) => {
-                    const label = key === "ANGLE" ? angleUnit : key;
-
-                    return (
-                      <AnimatedPressable
-                        key={key}
-                        accessibilityRole="button"
-                        accessibilityLabel={scientificAccessibilityLabel(key, angleUnit, language)}
-                        hitSlop={8}
-                        onPress={() => handleScientificKey(key)}
-                        style={({ pressed }) => [
-                          styles.scientificKey,
-                          {
-                            backgroundColor: pressed
-                              ? colors.primarySoft
-                              : key === "ANGLE"
-                                ? colors.primarySoft
-                                : colors.key,
-                            borderColor:
-                              resolvedTheme === "dark"
-                                ? "rgba(255,255,255,0.06)"
-                                : "rgba(58,92,110,0.10)",
-                            boxShadow: "0 1px 2px rgba(54, 78, 89, 0.12)",
-                            opacity: 1
-                          }
-                        ]}
-                      >
-                        {({ pressed }) => (
-                          <Text
-                            maxFontSizeMultiplier={1.4}
-                            adjustsFontSizeToFit
-                            style={[
-                              styles.scientificKeyText,
-                              {
-                                color:
-                                  key === "ANGLE" ? colors.primary : colors.text,
-                                fontSize: pressed ? 9.6 : 12
-                              }
-                            ]}
-                          >
-                            {label}
-                          </Text>
-                        )}
-                      </AnimatedPressable>
-                    );
-                  })}
-                </View>
-              ))}
+          scientificLandscape ? (
+            <View style={styles.landscapeKeyArea}>
+              {renderScientificGrid(true)}
+              {renderStandardGrid(true)}
             </View>
-
-            <View style={styles.standardLandscapeGrid}>
-              {renderMemoryRow(true)}
-              {standardRows.map((row) => (
-                <View key={row.join("-")} style={styles.landscapeStandardRow}>
-                  {row.map((key) => (
-                    <CalculatorKey
-                      key={key}
-                      label={
-                        key === "AC"
-                          ? clearLabel
-                          : /^[0-9]$/.test(key) || key === "."
-                            ? displayDigits(key, numeralStyle)
-                            : key
-                      }
-                      onPress={() => void handleStandardKey(key)}
-                      onLongPressAction={key === "⌫" ? clearCurrent : undefined}
-                      emphasized={key === "="}
-                      operator={styledOperatorKeys.has(key) || key === "±"}
-                      compact
-                      theme={resolvedTheme}
-                    />
-                  ))}
-                </View>
-              ))}
-            </View>
-          </View>
+          ) : (
+            <ScrollView
+              style={styles.scientificPortraitScroll}
+              contentContainerStyle={styles.scientificPortraitContent}
+              showsVerticalScrollIndicator={false}
+            >
+              {renderScientificGrid(false)}
+              {renderStandardGrid(false)}
+            </ScrollView>
+          )
         ) : (
-          <View style={styles.keypad}>
-            {renderMemoryRow()}
-            {standardRows.map((row) => (
-              <View key={row.join("-")} style={styles.row}>
-                {row.map((key) => (
-                  <CalculatorKey
-                    key={key}
-                    label={
-                      key === "AC"
-                        ? clearLabel
-                        : /^[0-9]$/.test(key) || key === "."
-                          ? displayDigits(key, numeralStyle)
-                          : key
-                    }
-                    onPress={() => void handleStandardKey(key)}
-                    onLongPressAction={key === "⌫" ? clearCurrent : undefined}
-                    emphasized={key === "="}
-                    operator={styledOperatorKeys.has(key) || key === "±"}
-                    theme={resolvedTheme}
-                  />
-                ))}
-              </View>
-            ))}
-          </View>
+          renderStandardGrid(false)
         )}
       </View>
     </SafeAreaView>
@@ -788,6 +969,11 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 16,
     paddingTop: 8,
+  },
+  pageScientific: {
+    paddingHorizontal: 12,
+    paddingTop: 4,
+    paddingBottom: 4
   },
   pageLandscape: {
     paddingHorizontal: 8,
@@ -855,6 +1041,12 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
     justifyContent: "space-between"
   },
+  displayScientificPortrait: {
+    flex: 0,
+    minHeight: 132,
+    paddingTop: 4,
+    paddingBottom: 8
+  },
   expressionInput: {
     width: "100%",
     minHeight: 58,
@@ -867,6 +1059,9 @@ const styles = StyleSheet.create({
   },
   expressionLandscape: {
     fontSize: 28
+  },
+  expressionScientificPortrait: {
+    fontSize: 38
   },
   resultContainer: {
     alignSelf: "flex-start",
@@ -893,6 +1088,10 @@ const styles = StyleSheet.create({
   previewLandscape: {
     fontSize: 20,
     minHeight: 24
+  },
+  previewScientificPortrait: {
+    fontSize: 25,
+    minHeight: 32
   },
   memoryIndicator: {
     position: "absolute",
@@ -921,11 +1120,19 @@ const styles = StyleSheet.create({
     gap: 6,
     justifyContent: "flex-end"
   },
+  scientificGridPortrait: {
+    flex: 0,
+    gap: 8
+  },
   scientificRow: {
     height: 32,
     minHeight: 0,
     flexDirection: "row",
-    gap: 10
+    gap: 8
+  },
+  scientificRowPortrait: {
+    height: 44,
+    gap: 7
   },
   scientificKey: {
     flex: 1,
@@ -936,9 +1143,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
+  scientificKeyPortrait: {
+    height: 44,
+    borderRadius: 16
+  },
   scientificKeyText: {
     fontSize: 11,
     fontWeight: "700"
+  },
+  scientificKeyTextPortrait: {
+    fontSize: 14,
+    fontWeight: "800"
+  },
+  scientificPortraitScroll: {
+    flex: 1
+  },
+  scientificPortraitContent: {
+    paddingTop: 8,
+    paddingBottom: 12,
+    gap: 12
   },
   standardLandscapeGrid: {
     flex: 1.4,
