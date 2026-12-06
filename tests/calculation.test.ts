@@ -25,6 +25,13 @@ test("decimal, negative, percentage and powers", () => {
   expectValue("2^10", 1024);
 });
 
+test("implicit multiplication", () => {
+  expectValue("2π", 2 * Math.PI);
+  expectValue("2(3+4)", 14);
+  expectValue("(2+1)(4+1)", 15);
+  expectValue("2sin(30)", 1);
+});
+
 test("scientific functions", () => {
   expectValue("sin(30)", 0.5);
   expectValue("cos(60)", 0.5);
@@ -45,4 +52,8 @@ test("invalid calculations return safe errors", () => {
 
   const malformed = evaluateExpression("2+");
   assert.equal(malformed.ok, false);
+
+  const unmatched = evaluateExpression("(2+3");
+  assert.equal(unmatched.ok, false);
+  if (!unmatched.ok) assert.equal(unmatched.code, "UNMATCHED_PARENTHESIS");
 });
