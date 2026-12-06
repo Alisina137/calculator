@@ -1,13 +1,20 @@
 const displayOperators = ["+", "−", "×", "÷"] as const;
 
+export type DisplayOperator = (typeof displayOperators)[number];
+
+export type RepeatOperation = {
+  operator: DisplayOperator;
+  operand: string;
+};
+
 function isOperator(value: string) {
-  return displayOperators.includes(value as (typeof displayOperators)[number]);
+  return displayOperators.includes(value as DisplayOperator);
 }
 
 function isUnaryMinusAt(expression: string, index: number) {
   if (expression[index] !== "−") return false;
   if (index === 0) return true;
-  return isOperator(expression[index - 1]) || expression[index - 1] === "(";
+  return isOperator(expression[index - 1]) || expression[index - 1] === "(" || expression[index - 1] === "^";
 }
 
 function lastOperandStart(expression: string) {
@@ -30,7 +37,15 @@ function needsImplicitMultiply(expression: string) {
   return Boolean(last && /[0-9πe)%!]/.test(last));
 }
 
+export function appendLiteral(expression: string, literal: string) {
+  if (!literal) return expression;
+  const prefix = needsImplicitMultiply(expression) ? "×" : "";
+  return expression + prefix + literal;
+}
+
 export function appendDigit(expression: string, digit: string) {
+  if (!/^[0-9]$/.test(digit)) return expression;
+
   if (expression.endsWith(")") || expression.endsWith("π") || expression.endsWith("e") || expression.endsWith("!")) {
     return expression + "×" + digit;
   }
@@ -48,7 +63,9 @@ export function appendDecimal(expression: string) {
 
   if (operand.includes(".")) return expression;
   if (!operand || operand === "−") return expression + "0.";
-  if (operand.endsWith("%") || operand.endsWith(")") || operand.endsWith("!")) return expression;
+  if (operand.endsWith("%") || operand.endsWith(")") || operand.endsWith("!") || operand.endsWith("π") || operand.endsWith("e")) {
+    return expression;
+  }
 
   return expression + ".";
 }
@@ -172,6 +189,41 @@ export function backspaceExpression(expression: string) {
   }
 
   return expression.slice(0, -1);
+}
+
+export function extractRepeatOperation(expression: string): RepeatOperation | null {
+  let depth = 0;
+
+  for (let index = expression.length - 1; index >= 0; index -= 1) {
+    const character = expression[index];
+
+    if (character === ")") {
+      depth += 1;
+      continue;
+    }
+
+    if (character === "(") {
+      depth -= 1;
+      continue;
+    }
+
+    if (depth !== 0 || !isOperator(character)) continue;
+    if (character === "−" && isUnaryMinusAt(expression, index)) continue;
+
+    const operand = expression.slice(index + 1);
+    if (!operand || !isExpressionReadyForEquals(operand)) continue;
+
+    return {
+      operator: character as DisplayOperator,
+      operand
+    };
+  }
+
+  return null;
+}
+
+export function buildRepeatedExpression(result: string, repeat: RepeatOperation) {
+  return `${result}${repeat.operator}${repeat.operand}`;
 }
 
 export function isExpressionReadyForEquals(expression: string) {
