@@ -47,6 +47,20 @@
       "typedRoutes": true
     },
     "icon": "./assets/release/icon.png",
-    "backgroundColor": "#F1F6F9"
+    "backgroundColor": "#F1F6F9",
+    "owner": "alisina137",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/21e40b73-03c6-41c4-baff-b141ffaf31b4",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
+    "extra": {
+      "eas": {
+        "projectId": "21e40b73-03c6-41c4-baff-b141ffaf31b4"
+      }
+    }
   }
 }
