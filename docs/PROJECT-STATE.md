@@ -19,7 +19,7 @@ Authoritative Product Specification supplied 2026-09-22.
 Flutter was replaced before substantive feature implementation because the local Flutter toolchain was unavailable/heavy for the user's development environment. Product requirements and phase outcomes remain unchanged.
 
 ## Current phase
-Phase 6 — Production Readiness
+Phase 8 — Scientific Calculator 2.0 completed
 
 ## Phase 1 completed outcomes
 - Expo/React Native project foundation
@@ -187,3 +187,31 @@ Run release verification, create/install the preview APK, complete physical-devi
 
 ## Next milestone
 Phase 8 — Scientific Calculator 2.0.
+
+
+## Phase 8 implemented outcomes
+- Added a dedicated `2nd` scientific layer without crowding the primary scientific keypad.
+- Added inverse trigonometric functions: asin, acos and atan, with DEG/RAD-aware output.
+- Added hyperbolic functions: sinh, cosh and tanh.
+- Added eˣ and 10ˣ exponential functions.
+- Added nth-root entry using an editable power template.
+- Added absolute value, floor and ceiling functions.
+- Added modulo arithmetic and a safe random-number function.
+- Improved scientific power/root behavior for selected expressions and completed results.
+- Added clearer DEG/RAD control within the scientific control group.
+- Scientific mode now preserves its saved state while allowing responsive portrait or landscape use instead of forcing landscape only.
+- Added a portrait scientific layout and retained the compact two-panel landscape layout.
+- Added visual grouping for scientific controls, primary functions and secondary/constant rows.
+- Tightened trigonometric domain handling, including undefined tangent values and inverse-trig domains.
+- Improved numeric-domain handling so NaN-style power/domain cases return math-domain errors instead of overflow.
+- Expanded scientific input helpers and smart backspace support for all Phase 8 functions.
+- Added automated regression coverage for inverse trig, hyperbolic functions, exponentials, modulo, nth roots, random values and domain failures.
+
+## Phase 8 verification
+- GitHub Full App Verification run #43 passed on main after the Phase 8 implementation.
+- Dependency compatibility, TypeScript, automated tests, Expo Doctor, Android export, release assets and Render API verification all passed.
+- No new native dependency was introduced, so Phase 8 is compatible with the existing EAS Update runtime.
+- Render backend and Netlify are unchanged for this mobile-only phase.
+
+## Next milestone
+Phase 9 — History 2.0.
