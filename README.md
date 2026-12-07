@@ -2,20 +2,22 @@
 
 A Persian/Dari-first, RTL-first, offline-first mobile calculator built with React Native, Expo and TypeScript.
 
-## MVP feature set
+## Current feature set
 
 - standard calculator with live result
 - scientific mode with DEG/RAD
-- local calculation history
+- searchable local calculation history with favorites, sharing and undo
 - percentage calculator
 - discount calculator
-- offline unit converter
+- offline unit converter (16 categories)
+- tip/bill splitter, tax/VAT, loan/EMI, savings, profit/margin/markup and unit-price comparison
+- currency converter with daily reference data through Render, cached rates and offline manual rates
 - Solar Hijri and Gregorian age calculator
 - date difference and date arithmetic
 - Persian/Dari wording
 - Persian/Latin numeral display
 - light/dark/system appearance
-- local persistence with no account or backend
+- local persistence, no account; network access is optional for reference currency rates and updates
 
 ## Stack
 
@@ -28,8 +30,8 @@ A Persian/Dari-first, RTL-first, offline-first mobile calculator built with Reac
 ## Local setup
 
 ```powershell
-cd C:\projects\calculator
-npm install
+cd D:\projects\calculator
+npm ci
 npx expo start --clear
 ```
 
@@ -44,7 +46,11 @@ npm run verify
 This runs:
 
 1. TypeScript checking
-2. core regression tests for calculation, numerals, dates and unit conversion
+2. regression tests for calculations, tools, storage normalization, date boundaries, localization, currency and accessibility
+
+## Preview updates
+
+The CI workflow publishes compatible Android preview updates after successful verification. Do not create another APK for JS-only changes. If CI has not published an update, after verification use `npx eas-cli@28.2.0 update --channel preview --platform android --environment preview --message "Verified preview update"`. Do not override a mismatched runtime fingerprint.
 
 ## Release builds
 
@@ -72,7 +78,7 @@ See:
 Run:
 
 ```powershell
-npm install
+npm ci
 npm run verify:release
 ```
 

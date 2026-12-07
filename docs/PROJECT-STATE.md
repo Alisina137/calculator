@@ -19,7 +19,7 @@ Authoritative Product Specification supplied 2026-09-22.
 Flutter was replaced before substantive feature implementation because the local Flutter toolchain was unavailable/heavy for the user's development environment. Product requirements and phase outcomes remain unchanged.
 
 ## Current phase
-Phase 8 — Scientific Calculator 2.0 completed
+Phase 15 — Release candidate; automated and physical-device acceptance pending
 
 ## Phase 1 completed outcomes
 - Expo/React Native project foundation

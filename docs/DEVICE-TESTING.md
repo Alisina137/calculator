@@ -1,4 +1,4 @@
-# Physical Device Testing — MVP
+# Physical Device Testing — Release Candidate
 
 ## Goal
 
@@ -48,8 +48,8 @@ Verify the signed/release-like app on a real Android phone before store submissi
 - Date arithmetic: Gregorian 2024/01/31 + 1 month = 2024/02/29.
 
 ### 6. Localization
-- Switch Persian ↔ Dari.
-- Confirm Persian uses درصد and Dari uses فیصدی where applicable.
+- Test Persian/Dari wording where available; the current language picker consolidates legacy Dari into Persian.
+- Check actual localized terminology; record remaining Dari-specific wording gaps.
 - Switch Persian ↔ Latin numerals.
 - Confirm only presentation changes; numeric results remain identical.
 - Paste mixed Persian/Latin digits into tool fields.
@@ -96,3 +96,13 @@ The physical-device pass is complete when:
 - Enable Android Remove animations and confirm shared buttons and tab/stack transitions remain usable without scaling animations; disable it and confirm animations return.
 - Try small portrait screens and large font settings; scroll the keypad if required. Confirm landscape rows and toggle above division remain unchanged. Use TalkBack for back navigation, tool input names, selected tab, result and error announcements.
 - Test all 12 tools including offline manual currency conversion and stale rate fallback. Verify Settings selectors, saved inputs and History reuse/undo.
+
+## Phase 15 release acceptance (not pre-checked)
+- Reuse 1e+20 and 1e-12 results, then multiply by 2; verify no parser error.
+- Hold backspace to clear, release, then tap it normally. Test single press through TalkBack.
+- Enter day zero, out-of-range Jalali dates and an extreme duration; confirm validation instead of crash.
+- Cold-launch with existing data, rapidly calculate/edit while history writes, and verify no input disappears.
+- Check all 12 tools: percentage 15% of 2000 = 300; discount 2000 at 20% = 1600; 1 km = 1000 m; age/date leap-year tests; bill 100 + 20% / 4 = 30 each; tax 120 inclusive at 20% = 100 net; loan 1200 at 0% for 12 months = 100/month; savings 1000 + 100/month at 0% for 12 months = 2200; cost 80 sale 100 = 20 profit / 20% margin / 25% markup; packages 10/2 vs 12/3 choose B; manual currency 100 at entered rate 70 = 7000.
+- Online refresh currency rates and inspect date/source; repeat in airplane mode with cached rates. Verify no claim of live Kabul market price.
+- Confirm all four tabs, compact settings, AC/backspace colors, mode toggle position, 2nd layer, history search/pin/undo, font scale and dark mode.
+- Record APK version, EAS update ID, phone/Android version, language, test result and any screenshots. Do not approve release until critical journeys pass.

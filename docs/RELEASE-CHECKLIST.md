@@ -1,4 +1,4 @@
-# MVP Release Checklist
+# Release Candidate Checklist
 
 ## Automated verification
 
@@ -8,7 +8,7 @@ Run:
 npm run verify
 ```
 
-This must pass before creating a production build.
+This must pass before creating a production build. Also run `node --test backend/currency-rates.test.mjs`, `npm run verify:release` and `npm audit --omit=dev`; review any advisories before release. Do not use `npm audit fix --force` blindly.
 
 ## Critical regression journeys
 
@@ -48,7 +48,7 @@ This must pass before creating a production build.
 
 ### Journey 6 — Dark mode
 - Switch appearance to Dark.
-- Check Calculator, Tools, History, Settings and all five tool screens.
+- Check Calculator, Tools, History, Settings and all twelve tool screens.
 - Confirm text remains readable and selected states are visible without relying only on color.
 
 ### Journey 7 — Scientific mode
@@ -99,7 +99,7 @@ This must pass before creating a production build.
 
 ## Build verification
 
-Preview build:
+Preview build only if there is no compatible APK (otherwise use a verified EAS update):
 
 ```powershell
 npx eas-cli build --profile preview --platform android

@@ -1,23 +1,23 @@
 # Google Play Submission — حساب فارسی
 
-Last reviewed: 2026-09-22
+Last reviewed: 2026-12-07
 
 ## Source-side readiness
 
 The app is configured for:
 
 - Expo SDK 57 / React Native 0.86
-- Android target API 36 through Expo SDK 57
+- Android target API 36 is required for new submissions as of August 31, 2026; verify the signed AAB's actual target in Play Console ([official requirement](https://support.google.com/googleplay/android-developer/answer/11926878))
 - package name: `com.alisina.hesabfarsi`
 - app version: `1.0.0`
-- Android version code: `1` with EAS auto-increment for production builds
+- Android version codes are managed remotely by EAS and incremented for production builds; verify the actual code is greater than any previous upload
 - production Android App Bundle (AAB)
 - internal-testing APK
 - no account requirement
 - no ads
 - no paid features
 - no analytics SDK
-- no backend
+- Render backend provides optional daily public currency reference data; Expo hosts compatible updates
 - offline core functionality
 
 ## 1. Before building
@@ -25,8 +25,8 @@ The app is configured for:
 Run:
 
 ```powershell
-cd C:\projects\calculator
-npm install
+cd D:\projects\calculator
+npm ci
 npm run verify:release
 ```
 
@@ -57,7 +57,7 @@ Build:
 npx eas-cli build --platform android --profile preview
 ```
 
-Install the generated APK on a physical Android phone and complete `docs/DEVICE-TESTING.md`.
+If the existing preview APK matches the runtime, use the latest verified EAS update instead of rebuilding. Complete `docs/DEVICE-TESTING.md` on the installed physical Android device.
 
 Do not rely on Expo Go for final splash/icon/release validation.
 
@@ -127,15 +127,12 @@ This must be changed later if an advertising SDK is added.
 
 ## 8. Data safety
 
-Based on the current source architecture:
+Do not copy a blanket "no data collected/shared" declaration from the old MVP guide. Audit the production binary, Expo Updates, Render request logs/retention and third-party processing against the [official Data safety instructions](https://support.google.com/googleplay/android-developer/answer/10787469).
 
-- Does the app collect or share required user data? No
-- Data shared with third parties: No
-- Account creation: No
-- Data deletion request mechanism: Not applicable for server data because there is no account/server storage
-- Local calculation history can be deleted inside the app
-
-Do not change these answers unless the production build later adds analytics, advertising, cloud sync, crash reporting that collects identifiers, accounts, or other network data.
+- No accounts, ads, analytics SDK or intentional transmission of entered calculations, financial amounts, selected currencies or dates are present in the app source.
+- Optional rate downloads request a public rate snapshot, not user input. Ordinary connection metadata may be handled by Render and Expo. Review their actual handling before declaring collection, sharing, retention or encryption.
+- Local history and saved tool data can be cleared separately. Account deletion is not applicable to an app without accounts.
+- The final developer must verify the declarations against the signed binary and hosting configuration.
 
 ## 9. Privacy policy
 
@@ -145,9 +142,9 @@ A privacy policy is included in:
 
 Google Play requires an active public URL.
 
-Suggested GitHub Pages URL after Pages is enabled for this repository:
+Configured public Render privacy URL:
 
-`https://alisina137.github.io/calculator/privacy-policy.html`
+`https://calculator-api-alisina.onrender.com/privacy`
 
 Verify the URL opens publicly before entering it in Play Console.
 
@@ -181,7 +178,7 @@ For an internal submission profile:
 npx eas-cli submit --platform android --profile internal
 ```
 
-If your Google Play personal developer account was created after 13 November 2023, Google currently requires a closed test with at least 12 opted-in testers continuously for 14 days before you can apply for production access.
+If your Google Play personal developer account was created after 13 November 2023, Google currently requires a closed test with at least 12 opted-in testers continuously for 14 days before you can apply for production access. See [official testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465).
 
 ## 13. Production
 
