@@ -74,3 +74,21 @@ test("filters numeral choices by the selected language", () => {
   assert.deepEqual(numeralStylesForLanguage("ar"), ["arabic", "latin"]);
   assert.deepEqual(numeralStylesForLanguage("hi"), ["devanagari", "latin"]);
 });
+
+import {toolGuideIds, toolGuidance, normalizeToolGuidance} from "../src/i18n/toolGuidance";
+import {toolIds} from "../src/tools/toolsWorkspace";
+
+test("all twelve tools have complete guides across supported languages",()=>{
+ assert.deepEqual([...toolGuideIds].sort(),[...toolIds].sort());
+ for(const language of supportedLanguages) for(const id of toolGuideIds){
+  const guide=toolGuidance(language.id,id);
+  assert.ok(guide.purpose.trim());assert.ok(guide.inputs.length>=2);assert.ok(guide.inputs.every(x=>x.trim()));assert.ok(guide.result.trim());
+ }
+ assert.notEqual(toolGuidance("fa","loan").purpose,toolGuidance("en","loan").purpose);
+});
+test("guide preferences migrate and reset independently, rejecting malformed saved flags",()=>{
+ const migrated=normalizeToolGuidance({percentage:true,loan:true,tax:"true",unknown:true});
+ assert.equal(migrated.percentage,true);assert.equal(migrated.loan,true);assert.equal(migrated.tax,false);assert.equal(migrated.currency,false);
+ assert.equal(Object.keys(migrated).length,12);
+ assert.ok(Object.values(normalizeToolGuidance(null)).every(v=>v===false));
+});

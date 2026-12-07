@@ -5,6 +5,7 @@ import { ChoiceRow, ResultCard, ToolField, ToolMessage, ToolScreen, ToolSection 
 import { useAppPreferences } from "@/context/AppPreferencesContext";
 import { useToolsWorkspace } from "@/context/ToolsWorkspaceContext";
 import { t } from "@/i18n/translations";
+import { toolGuidance } from "@/i18n/toolGuidance";
 import { colorsFor } from "@/theme/colors";
 import { textAlignment, textDirection, rowDirection } from "@/i18n/languages";
 import { displayDigits } from "@/utils/numerals";
@@ -21,15 +22,6 @@ const fields:Record<FinancialToolId,Field[]>={
  profit:[field("cost","Total cost","قیمت تمام‌شده","80"),field("sale","Selling price","قیمت فروش","100")],
  unitPrice:[field("priceA","Package A — price","بسته الف — قیمت","10"),field("quantityA","Package A — quantity","بسته الف — مقدار","2"),field("priceB","Package B — price","بسته ب — قیمت","12"),field("quantityB","Package B — quantity","بسته ب — مقدار","3")]
 };
-const descriptions:Record<FinancialToolId,readonly [string,string]>={
- tip:["Tip is calculated on the entered bill and divided equally among all people. Displayed shares may differ by a cent due to rounding.","انعام روی مبلغ واردشده محاسبه و مجموع به‌طور مساوی تقسیم می‌شود. به‌دلیل گرد کردن، سهم‌ها ممکن است اندکی متفاوت باشند."],
- tax:["Enter the tax rate yourself. Add tax to a net price or extract it from a price that already includes tax.","نرخ مالیات را خودتان وارد کنید. مالیات را به قیمت خالص اضافه کنید یا از قیمت شامل مالیات استخراج کنید."],
- loan:["Estimate for a fixed-rate loan with equal monthly payments, monthly interest and no additional fees. Term: 1–600 months.","برآورد وام با نرخ ثابت، اقساط مساوی و سود ماهانه، بدون هزینه اضافی. مدت: ۱ تا ۶۰۰ ماه."],
- savings:["Assumes a constant annual nominal rate compounded monthly, deposits at the end of each month, and no fees, withdrawals or taxes. Term: 1–600 months.","با فرض نرخ اسمی ثابت سالانه، سود مرکب ماهانه و واریز در پایان ماه، بدون هزینه، برداشت یا مالیات. مدت: ۱ تا ۶۰۰ ماه."],
- profit:["Profit = selling price − cost. Margin divides profit by sale price; markup divides profit by cost. Zero denominators are shown as unavailable.","سود برابر قیمت فروش منهای هزینه است. حاشیه سود نسبت سود به فروش و درصد افزایش نسبت سود به هزینه است. تقسیم بر صفر تعریف نشده است."],
- unitPrice:["Use the same currency and measurement unit for both packages (for example, kilograms for both). Savings are relative to the more expensive price per unit.","برای هر دو بسته از پول و واحد اندازه‌گیری یکسان استفاده کنید (مثلاً کیلوگرم). صرفه‌جویی نسبت به قیمت واحد گران‌تر محاسبه می‌شود."]
-};
-
 type ResultRow={label:string;value:string;emphasis?:boolean};
 export default function FinancialToolScreen({id}:{id:FinancialToolId}){
   const {language,numeralStyle,resolvedTheme}=useAppPreferences();
@@ -77,7 +69,7 @@ export default function FinancialToolScreen({id}:{id:FinancialToolId}){
   const pageCount=schedule?Math.ceil(schedule.length/12):0;
   const safePage=Math.max(0,Math.min(page,pageCount-1));
   const error=id==="loan"||id==="savings"?label("Use valid amounts, a rate from 0–1000%, and a whole term of 1–600 months.","مبالغ معتبر، نرخ ۰ تا ۱۰۰۰ درصد و مدت صحیح ۱ تا ۶۰۰ ماه وارد کنید."):id==="tip"?label("Enter a nonnegative bill and rate (0–1000%) and a whole number of people from 1 to 1,000,000.","مبلغ و نرخ غیرمنفی (۰ تا ۱۰۰۰ درصد) و تعداد صحیح ۱ تا ۱٬۰۰۰٬۰۰۰ نفر وارد کنید."):id==="unitPrice"?label("Prices must be nonnegative and quantities greater than zero.","قیمت‌ها باید غیرمنفی و مقدارها بزرگ‌تر از صفر باشند."):id==="tax"?label("Enter a nonnegative price and a rate from 0–1000%.","قیمت غیرمنفی و نرخ ۰ تا ۱۰۰۰ درصد وارد کنید."):label("Enter valid nonnegative cost and selling prices.","قیمت تمام‌شده و فروش معتبر و غیرمنفی وارد کنید.");
-  return <ToolScreen title={t(language,id)} theme={resolvedTheme}>
+  return <ToolScreen title={t(language,id)} theme={resolvedTheme} guideId={id} guide={toolGuidance(language,id)}>
     <ToolSection theme={resolvedTheme}>
       {id==="tax"&&<ChoiceRow value={taxMode} onChange={mode=>write("mode",mode)} theme={resolvedTheme} options={[{id:"exclusive",label:label("Add tax","افزودن مالیات")},{id:"inclusive",label:label("Extract tax","استخراج مالیات")}]}/>}
       {fields[id].map(f=><ToolField key={f.key} label={label(f.en,f.fa)} value={current(f.key,f.initial)} onChangeText={value=>write(f.key,value)} placeholder={f.placeholder} keyboardType={f.whole?"number-pad":"decimal-pad"} theme={resolvedTheme}/>)}
@@ -94,10 +86,7 @@ export default function FinancialToolScreen({id}:{id:FinancialToolId}){
         <View style={[styles.detail,{flexDirection:row,alignItems:"center"}]}>{button(label("Previous","قبلی"),()=>setPage(safePage-1),safePage===0)}<Text style={{color:colors.text}}>{displayDigits(String(safePage+1)+" / "+String(pageCount),numeralStyle)}</Text>{button(label("Next","بعدی"),()=>setPage(safePage+1),safePage>=pageCount-1)}</View>
       </>}
     </ToolSection>}
-    <ToolSection title={label("How it works","روش محاسبه")} theme={resolvedTheme}>
-      <Text style={[styles.note,{color:colors.text,textAlign:align,writingDirection:direction}]}>{label(...descriptions[id])}</Text>
-      <Text style={[styles.note,{color:colors.text,textAlign:align,writingDirection:direction}]}>{label("Use one currency throughout. These are estimates; no live rates, fees, tax rules or investment forecasts are supplied.","در تمام مبالغ از یک واحد پول استفاده کنید. نتایج برآورد هستند؛ نرخ زنده، هزینه، قوانین مالیاتی یا پیش‌بینی سرمایه‌گذاری ارائه نمی‌شود.")}</Text>
-    </ToolSection>
+    <Text style={[styles.note,{color:colors.muted,textAlign:align,writingDirection:direction}]}>{label("Use one currency throughout. Estimates exclude fees, taxes unless entered, and investment forecasts.","در تمام مبالغ از یک واحد پول استفاده کنید. برآوردها شامل هزینه‌ها، مالیات واردنشده و پیش‌بینی سرمایه‌گذاری نیستند.")}</Text>
   </ToolScreen>
 }
 const styles=StyleSheet.create({button:{minHeight:44,borderWidth:1,borderRadius:12,paddingHorizontal:12,paddingVertical:8,justifyContent:"center",alignItems:"center"},note:{fontSize:14,lineHeight:21},scheduleRow:{paddingVertical:8,borderBottomWidth:StyleSheet.hairlineWidth,gap:5},month:{fontWeight:"800",fontSize:15},detail:{justifyContent:"space-between",gap:8}});

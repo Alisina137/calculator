@@ -109,3 +109,6 @@ The physical-device pass is complete when:
 
 ## Phase 15.1 — Tools and Settings layout
 - Scroll Tools and Settings: title stays fixed; Tools selector and three categories stay fixed. Everyday has five tools including Unit converter; Finance has five including Currency converter; Date & time has two. Open each of twelve tools from the global selector; back returns to Tools. No All/Favorites/Conversion tabs, search input or tool star buttons. Unit-pair and History favorites still work. Check seven Settings cards and shadows in both themes and Persian/English, including long labels and larger font sizes.
+
+## Phase 15.2 — Tool guidance
+- In all 12 tools, enable the Tool Guide checkbox, verify purpose, inputs and result, disable it, reopen, and verify independent persistence across tools and restart. Existing guide preferences survive upgrade; reset all settings hides every guide. Test Persian and English, dark theme and TalkBack checkbox state. Currency source and stale-rate warnings remain visible with guide hidden.

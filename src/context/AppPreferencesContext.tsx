@@ -13,7 +13,8 @@ export type { AppLanguage } from "@/i18n/languages";
 export type { NumeralStyle } from "@/i18n/numeralStyles";
 export type ThemePreference = "system" | "light" | "dark";
 export type ResolvedTheme = "light" | "dark";
-export type ToolGuidanceId = "percentage" | "discount" | "unit" | "age" | "date";
+import { normalizeToolGuidance, type ToolGuideId } from "@/i18n/toolGuidance";
+export type ToolGuidanceId = ToolGuideId;
 
 const STORAGE_KEY = "calculator.preferences.v1";
 
@@ -47,13 +48,7 @@ export function AppPreferencesProvider({ children }: { children: React.ReactNode
   const [numeralStyle, setNumeralStyle] = useState<NumeralStyle>("latin");
   const [themePreference, setThemePreference] = useState<ThemePreference>("system");
   const [hapticsEnabled, setHapticsEnabled] = useState(true);
-  const [toolGuidance, setToolGuidance] = useState<Record<ToolGuidanceId, boolean>>({
-    percentage: false,
-    discount: false,
-    unit: false,
-    age: false,
-    date: false
-  });
+  const [toolGuidance, setToolGuidance] = useState<Record<ToolGuidanceId, boolean>>(()=>normalizeToolGuidance(null));
   const [hydrated, setHydrated] = useState(false);
   const writes=useRef<Promise<void>>(Promise.resolve());
   const [calculatorPreferences, setCalculatorPreferencesState] = useState(calculatorDefaults);
@@ -90,12 +85,7 @@ export function AppPreferencesProvider({ children }: { children: React.ReactNode
         if (typeof parsed.hapticsEnabled === "boolean") {
           setHapticsEnabled(parsed.hapticsEnabled);
         }
-        if (parsed.toolGuidance && typeof parsed.toolGuidance === "object") {
-          setToolGuidance((current) => ({
-            ...current,
-            ...parsed.toolGuidance
-          }));
-        }
+        setToolGuidance(normalizeToolGuidance(parsed.toolGuidance));
       })
       .catch(() => undefined)
       .finally(() => {
@@ -143,7 +133,7 @@ export function AppPreferencesProvider({ children }: { children: React.ReactNode
       calculatorPreferences,
       setCalculatorPreferences: (patch: Partial<CalculatorPreferences>) => setCalculatorPreferencesState(current => normalizeCalculatorPreferences({ ...current, ...patch })),
       resetCalculatorPreferences: () => { setCalculatorPreferencesState(calculatorDefaults); setHapticsEnabled(true); },
-      resetAllSettings: () => { setLanguage("en"); setThemePreference("system"); setHapticsEnabled(true); setCalculatorPreferencesState(calculatorDefaults); setToolGuidance({ percentage: false, discount: false, unit: false, age: false, date: false }); },
+      resetAllSettings: () => { setLanguage("en"); setThemePreference("system"); setHapticsEnabled(true); setCalculatorPreferencesState(calculatorDefaults); setToolGuidance(normalizeToolGuidance(null)); },
       numeralStyle,
       setNumeralStyle,
       themePreference,

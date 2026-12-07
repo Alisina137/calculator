@@ -9,6 +9,7 @@ import {API_BASE_URL} from "@/config/backend";
 import {currencyCodes,type CurrencyCode,readCachedRates,normalizeRates,crossRate,rateIsStale,convertCurrency} from "@/tools/currencyRates";
 import {parseFinancialNumber} from "@/tools/financialMath";
 import {t} from "@/i18n/translations";
+import {toolGuidance} from "@/i18n/toolGuidance";
 import {colorsFor} from "@/theme/colors";
 import {displayDigits} from "@/utils/numerals";
 import {rowDirection,textAlignment,textDirection} from "@/i18n/languages";
@@ -65,7 +66,7 @@ export default function CurrencyScreen(){
  const button=(title:string,fn:()=>void,disabled=false)=><AnimatedPressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{disabled}} disabled={disabled} onPress={fn} style={[styles.button,{borderColor:colors.border,backgroundColor:colors.background,opacity:disabled?0.5:1}]}><Text style={{color:colors.text,fontWeight:"700",writingDirection:direction,textAlign:"center"}}>{title}</Text></AnimatedPressable>;
  const pickerButton=(field:"from"|"to",code:CurrencyCode)=><View style={{gap:5}}><Text style={[styles.label,{color:colors.text,textAlign:align}]}>{field==="from"?label("From","از"):label("To","به")}</Text><AnimatedPressable accessibilityRole="button" accessibilityLabel={(field==="from"?label("From","از"):label("To","به"))+": "+name(code)} accessibilityState={{expanded:picker===field}} onPress={()=>{setPicker(field);setQuery("");}} style={[styles.button,{flexDirection:row,justifyContent:"space-between",borderColor:colors.border,backgroundColor:colors.background}]}><Text style={{color:colors.text,flex:1,writingDirection:direction}}>{name(code)}</Text><Text style={{color:colors.text}}>⌄</Text></AnimatedPressable></View>;
  const stale=snapshot&&rateIsStale(snapshot,now);
- return <ToolScreen title={t(language,"currency")} theme={resolvedTheme}>
+ return <ToolScreen title={t(language,"currency")} theme={resolvedTheme} guideId="currency" guide={toolGuidance(language,"currency")}>
   <ToolSection theme={resolvedTheme}>
    <ToolField label={label("Amount","مبلغ")} value={amount} onChangeText={setAmount} placeholder="1" theme={resolvedTheme}/>
    {pickerButton("from",from)}

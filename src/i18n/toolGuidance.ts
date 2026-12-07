@@ -1,6 +1,14 @@
 import type { AppLanguage } from "@/i18n/languages";
 
-export type ToolGuideId = "percentage" | "discount" | "unit" | "age" | "date";
+export const toolGuideIds = ["percentage","discount","unit","age","date","tip","tax","loan","savings","profit","unitPrice","currency"] as const;
+export type ToolGuideId = typeof toolGuideIds[number];
+type LegacyToolGuideId = "percentage" | "discount" | "unit" | "age" | "date";
+type AdditionalToolGuideId = Exclude<ToolGuideId, LegacyToolGuideId>;
+
+export function normalizeToolGuidance(value: unknown): Record<ToolGuideId,boolean> {
+  const saved = value && typeof value === "object" ? value as Record<string,unknown> : {};
+  return Object.fromEntries(toolGuideIds.map(id=>[id,saved[id]===true])) as Record<ToolGuideId,boolean>;
+}
 
 export type ToolGuide = {
   purpose: string;
@@ -24,9 +32,9 @@ const makeGuides = (
   unit: ToolGuide,
   age: ToolGuide,
   date: ToolGuide
-): Record<ToolGuideId, ToolGuide> => ({ percentage, discount, unit, age, date });
+): Record<LegacyToolGuideId, ToolGuide> => ({ percentage, discount, unit, age, date });
 
-const guides: Record<AppLanguage, Record<ToolGuideId, ToolGuide>> = {
+const guides: Record<AppLanguage, Record<LegacyToolGuideId, ToolGuide>> = {
   en: makeGuides(
     { purpose:"Calculate a percent of a number, compare two values, or measure percentage increase and decrease.", inputs:["Choose the calculation type.","Enter the first value.","Enter the base, total, or new value in the second field."], result:"You get the percentage result and, when relevant, the increase or decrease amount." },
     { purpose:"Calculate the price after a discount and how much you save.", inputs:["Enter the original price.","Enter a discount from 0 to 100.","Enter the quantity, or keep it at 1 for one item."], result:"You get the discount amount, final price, total, and total savings." },
@@ -192,8 +200,140 @@ const labels: Record<AppLanguage, ToolGuideLabels> = {
   sv:{title:"Så använder du det",inputs:"Vad du ska ange",result:"Vad du får",toggleTitle:"Verktygsguide",visible:"Guiden visas",hidden:"Aktivera för att se instruktioner",accessibility:"Visa verktygsguide"}
 };
 
+const additionalGuides: Record<"en"|"fa", Record<AdditionalToolGuideId, ToolGuide>> = {
+  "en": {
+    "tip": {
+      "purpose": "Split a bill including a tip into equal shares.",
+      "inputs": [
+        "Enter the bill before tip.",
+        "Enter the tip percentage (0–1000).",
+        "Enter a whole number of people (at least 1)."
+      ],
+      "result": "The tip, total bill and share per person appear. Rounded shares may not add up exactly."
+    },
+    "tax": {
+      "purpose": "Add tax to a net price or extract tax from an inclusive price.",
+      "inputs": [
+        "Choose Add tax or Extract tax.",
+        "Enter the price in one currency.",
+        "Enter the applicable tax rate yourself (0–1000%)."
+      ],
+      "result": "Net price, tax amount and gross price. No local tax rules or rates are fetched."
+    },
+    "loan": {
+      "purpose": "Estimate fixed-rate monthly loan installments.",
+      "inputs": [
+        "Enter a positive loan amount.",
+        "Enter the nominal annual interest rate (0–1000%).",
+        "Enter the term as a whole number of months (1–600)."
+      ],
+      "result": "Monthly payment, total repayment and interest, plus an optional repayment schedule. Assumes monthly interest, equal payments and no extra fees."
+    },
+    "savings": {
+      "purpose": "Estimate future savings with compound interest and monthly deposits.",
+      "inputs": [
+        "Enter the starting balance and monthly deposit in the same currency.",
+        "Enter the nominal annual interest rate (0–1000%).",
+        "Enter a whole saving period of 1–600 months."
+      ],
+      "result": "Projected balance, contributions and estimated interest. Assumes monthly compounding and end-of-month deposits, with no taxes, fees or withdrawals. Not a guaranteed return."
+    },
+    "profit": {
+      "purpose": "Calculate profit or loss, margin and markup.",
+      "inputs": [
+        "Enter total cost (nonnegative).",
+        "Enter selling price in the same currency."
+      ],
+      "result": "Profit is sale minus cost. Margin uses sale price as the denominator; markup uses cost. A zero denominator is undefined."
+    },
+    "unitPrice": {
+      "purpose": "Compare two packages by price per measurement unit.",
+      "inputs": [
+        "Enter the price and positive quantity of package A.",
+        "Enter the price and positive quantity of package B.",
+        "Use the same currency and measurement unit for both packages."
+      ],
+      "result": "Both unit prices, the cheaper package, unit-price difference and percentage savings relative to the higher unit price."
+    },
+    "currency": {
+      "purpose": "Convert between currencies using a reference or manually entered exchange rate.",
+      "inputs": [
+        "Enter a nonnegative amount and choose source and destination currencies.",
+        "In Reference rate mode, refresh to download available daily rates, or use a valid cached snapshot.",
+        "In Manual rate mode, enter how many destination currency units equal one source unit."
+      ],
+      "result": "Converted amount and exchange rate. Reference estimates exclude fees and spreads; cached rates expire after seven days. IRR is rial, not toman."
+    }
+  },
+  "fa": {
+    "tip": {
+      "purpose": "صورت‌حساب و انعام را به سهم‌های مساوی تقسیم کنید.",
+      "inputs": [
+        "مبلغ صورت‌حساب پیش از انعام را وارد کنید.",
+        "درصد انعام را بین ۰ تا ۱۰۰۰ وارد کنید.",
+        "تعداد افراد را به‌صورت عدد صحیح مثبت وارد کنید."
+      ],
+      "result": "مبلغ انعام، مجموع و سهم هر نفر نمایش داده می‌شود. گرد کردن ممکن است اختلاف اندکی ایجاد کند."
+    },
+    "tax": {
+      "purpose": "مالیات را به قیمت خالص اضافه کنید یا از قیمت شامل مالیات استخراج کنید.",
+      "inputs": [
+        "حالت افزودن یا استخراج مالیات را انتخاب کنید.",
+        "قیمت را با یک واحد پول وارد کنید.",
+        "نرخ مالیات را خودتان بین ۰ تا ۱۰۰۰ درصد وارد کنید."
+      ],
+      "result": "قیمت خالص، مبلغ مالیات و قیمت نهایی نمایش داده می‌شود. نرخ یا قوانین مالیاتی دریافت نمی‌شود."
+    },
+    "loan": {
+      "purpose": "اقساط ماهانه وام با نرخ ثابت را برآورد کنید.",
+      "inputs": [
+        "مبلغ مثبت وام را وارد کنید.",
+        "نرخ اسمی سود سالانه را بین ۰ تا ۱۰۰۰ درصد وارد کنید.",
+        "مدت وام را به ماه، بین ۱ تا ۶۰۰، وارد کنید."
+      ],
+      "result": "قسط ماهانه، مجموع بازپرداخت و سود و جدول بازپرداخت اختیاری نمایش داده می‌شود. فرض بر سود ماهانه، اقساط مساوی و نبود هزینه اضافی است."
+    },
+    "savings": {
+      "purpose": "پس‌انداز آینده را با سود مرکب و واریز ماهانه برآورد کنید.",
+      "inputs": [
+        "موجودی اولیه و واریز ماهانه را با یک واحد پول وارد کنید.",
+        "نرخ اسمی سود سالانه را بین ۰ تا ۱۰۰۰ درصد وارد کنید.",
+        "مدت پس‌انداز را به ماه، بین ۱ تا ۶۰۰، وارد کنید."
+      ],
+      "result": "موجودی برآوردی، مجموع واریزی و سود نمایش داده می‌شود. سود مرکب ماهانه و واریز پایان ماه، بدون مالیات، هزینه یا برداشت فرض می‌شود. سود تضمین‌شده نیست."
+    },
+    "profit": {
+      "purpose": "سود یا زیان، حاشیه سود و درصد افزایش قیمت را محاسبه کنید.",
+      "inputs": [
+        "قیمت تمام‌شده غیرمنفی را وارد کنید.",
+        "قیمت فروش را با همان واحد پول وارد کنید."
+      ],
+      "result": "سود برابر فروش منهای هزینه است. حاشیه سود بر قیمت فروش و درصد افزایش بر هزینه تقسیم می‌شود. تقسیم بر صفر تعریف نشده است."
+    },
+    "unitPrice": {
+      "purpose": "دو بسته را بر اساس قیمت هر واحد مقایسه کنید.",
+      "inputs": [
+        "قیمت و مقدار مثبت بسته الف را وارد کنید.",
+        "قیمت و مقدار مثبت بسته ب را وارد کنید.",
+        "برای هر دو بسته از واحد پول و اندازه‌گیری یکسان استفاده کنید."
+      ],
+      "result": "قیمت واحد هر دو بسته، بسته ارزان‌تر، تفاوت و درصد صرفه‌جویی نسبت به قیمت واحد گران‌تر نمایش داده می‌شود."
+    },
+    "currency": {
+      "purpose": "ارزها را با نرخ مرجع یا نرخ دستی تبدیل کنید.",
+      "inputs": [
+        "مبلغ غیرمنفی و ارز مبدأ و مقصد را انتخاب کنید.",
+        "در حالت نرخ مرجع، نرخ‌های روزانه را دریافت کنید یا از نرخ ذخیره‌شده معتبر استفاده کنید.",
+        "در حالت نرخ دستی، مقدار ارز مقصد برابر با یک واحد ارز مبدأ را وارد کنید."
+      ],
+      "result": "مبلغ تبدیل‌شده و نرخ نمایش داده می‌شود. نرخ مرجع بدون هزینه و اختلاف خرید و فروش است و پس از هفت روز منقضی می‌شود. IRR ریال است، نه تومان."
+    }
+  }
+};
+
 export function toolGuidance(language: AppLanguage, id: ToolGuideId): ToolGuide {
-  return guides[language][id];
+  if (id === "percentage" || id === "discount" || id === "unit" || id === "age" || id === "date") return guides[language][id];
+  return additionalGuides[language==="fa"?"fa":"en"][id];
 }
 
 export function toolGuideLabels(language: AppLanguage): ToolGuideLabels {
