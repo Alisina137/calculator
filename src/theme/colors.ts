@@ -10,12 +10,12 @@ const light = {
   primarySoft: "#E7EFE1",
   key: "#E8F0F5",
   danger: "#D83B32",
-  clearKey: "#991B1B",
-  clearKeyPressed: "#7F1D1D",
+  clearKey: "#B91C1C",
+  clearKeyPressed: "#991B1B",
   clearKeyText: "#FFFFFF",
-  deleteKey: "#FECACA",
-  deleteKeyPressed: "#FCA5A5",
-  deleteKeyText: "#7F1D1D"
+  deleteKey: "#E5E7EB",
+  deleteKeyPressed: "#D1D5DB",
+  deleteKeyText: "#374151"
 };
 
 const dark = {
@@ -28,12 +28,12 @@ const dark = {
   primarySoft: "#293A29",
   key: "#202E35",
   danger: "#FF8A80",
-  clearKey: "#B91C1C",
-  clearKeyPressed: "#991B1B",
+  clearKey: "#DC2626",
+  clearKeyPressed: "#B91C1C",
   clearKeyText: "#FFFFFF",
-  deleteKey: "#FECACA",
-  deleteKeyPressed: "#FCA5A5",
-  deleteKeyText: "#7F1D1D"
+  deleteKey: "#E5E7EB",
+  deleteKeyPressed: "#D1D5DB",
+  deleteKeyText: "#374151"
 };
 
 export function colorsFor(theme: ResolvedTheme) {

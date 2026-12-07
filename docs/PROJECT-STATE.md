@@ -263,3 +263,7 @@ Phase 9 — History 2.0.
 
 ## Phase 12.1 — Clear and backspace visual distinction
 - AC/C uses dark red with white bold text; backspace uses light red with a dark red icon in both light and dark themes, including compact scientific landscape. Pressed states retain their red palette. Existing key sizes, positions and actions are unchanged. No new native dependencies or runtime changes. CI and device acceptance pending.
+
+## Phase 12.2 — Compact settings and key colors
+- Shared modal-backed dropdown selector replaces expanded single-choice option rows for startup mode, angle, calendar, vibration duration, decimal display, decimal precision (0–14), notation, appearance, numeral system and language. Existing switches and action buttons retained; selections remain persisted. Selected option indicated with a checkmark; modal can be closed via cancel or Android back. Reduced group padding while keeping 48dp selection targets.
+- AC/C red lightened (#B91C1C light, #DC2626 dark); backspace background changed to neutral light gray (#E5E7EB) with dark gray icon (#374151). Pressed states coordinated. Applies to portrait and landscape. No native changes. Verification and device acceptance pending.

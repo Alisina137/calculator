@@ -104,19 +104,19 @@ export default function SettingsScreen() {
 
         <SettingGroup title={t(prefs.language, "calculator")} {...common}>
           {subtitle(label("Startup mode", "حالت هنگام آغاز"))}
-          <OptionRow<CalculatorPreferences["defaultMode"]> {...common} value={p.defaultMode} onChange={defaultMode => patch({defaultMode})}
+          <SettingSelect<CalculatorPreferences["defaultMode"]> {...common} title={label("Startup mode", "حالت هنگام آغاز")} value={p.defaultMode} onChange={defaultMode => patch({defaultMode})}
             options={[["remember", label("Remember last mode","آخرین حالت")], ["basic", t(prefs.language,"basicMode")], ["scientific", t(prefs.language,"scientific")]]}/>
           {subtitle(label("Startup angle unit", "واحد زاویه هنگام آغاز"))}
-          <OptionRow<CalculatorPreferences["defaultAngle"]> {...common} value={p.defaultAngle} onChange={defaultAngle => patch({defaultAngle})}
+          <SettingSelect<CalculatorPreferences["defaultAngle"]> {...common} title={label("Startup angle unit", "واحد زاویه هنگام آغاز")} value={p.defaultAngle} onChange={defaultAngle => patch({defaultAngle})}
             options={[["remember",label("Remember last unit","آخرین واحد")],["DEG","DEG"],["RAD","RAD"]]}/>
           {body(label("Startup choices apply the next time the app starts.","تنظیمات آغاز در اجرای بعدی برنامه اعمال می‌شود."))}
           {subtitle(label("Default calendar", "تقویم پیش‌فرض"))}
-          <OptionRow<CalculatorPreferences["defaultCalendar"]> {...common} value={p.defaultCalendar} onChange={defaultCalendar => patch({defaultCalendar})}
+          <SettingSelect<CalculatorPreferences["defaultCalendar"]> {...common} title={label("Default calendar", "تقویم پیش‌فرض")} value={p.defaultCalendar} onChange={defaultCalendar => patch({defaultCalendar})}
             options={[["auto",label("Automatic","خودکار")],["gregorian",label("Gregorian","میلادی")],["jalali",label("Solar Hijri","هجری شمسی")]]}/>
           {toggle(t(prefs.language,"haptics"), prefs.hapticsEnabled, prefs.setHapticsEnabled)}
           {prefs.hapticsEnabled && <>
             {subtitle(label("Vibration duration", "مدت لرزش"))}
-            <OptionRow<CalculatorPreferences["hapticStrength"]> {...common} value={p.hapticStrength} onChange={hapticStrength => {patch({hapticStrength}); Vibration.vibrate(hapticDuration(8,hapticStrength));}}
+            <SettingSelect<CalculatorPreferences["hapticStrength"]> {...common} title={label("Vibration duration", "مدت لرزش")} value={p.hapticStrength} onChange={hapticStrength => {patch({hapticStrength}); Vibration.vibrate(hapticDuration(8,hapticStrength));}}
               options={[["light",label("Short","کوتاه")],["normal",label("Normal","معمولی")],["strong",label("Long","طولانی")]]}/>
           </>}
           {button(label("Reset calculator preferences","بازنشانی تنظیمات ماشین حساب"),()=>confirmReset(false))}
@@ -124,16 +124,14 @@ export default function SettingsScreen() {
 
         <SettingGroup title={label("Number format","قالب اعداد")} {...common}>
           {subtitle(label("Decimal display","نمایش اعشار"))}
-          <OptionRow<CalculatorPreferences["decimalMode"]> {...common} value={p.decimalMode} onChange={decimalMode => patch({decimalMode})}
+          <SettingSelect<CalculatorPreferences["decimalMode"]> {...common} title={label("Decimal display","نمایش اعشار")} value={p.decimalMode} onChange={decimalMode => patch({decimalMode})}
             options={[["auto",label("Automatic (trim zeros)","خودکار (حذف صفرها)")],["fixed",label("Fixed decimals","اعشار ثابت")]]}/>
           {subtitle(label("Decimal precision","دقت اعشار"))}
-          <View style={styles.precisionRow}>
-            {button("−",()=>patch({precision:Math.max(0,p.precision-1)}),false,p.precision===0)}
-            <Text accessibilityLiveRegion="polite" style={[styles.precisionValue,{color:colors.text}]}>{displayDigits(String(p.precision),prefs.numeralStyle)}</Text>
-            {button("+",()=>patch({precision:Math.min(14,p.precision+1)}),false,p.precision===14)}
-          </View>
+          <SettingSelect<string> {...common} title={label("Decimal precision","دقت اعشار")}
+            value={String(p.precision)} onChange={precision=>patch({precision:Number(precision)})}
+            options={Array.from({length:15},(_,i)=>[String(i),displayDigits(String(i),prefs.numeralStyle)] as const)}/>
           {subtitle(label("Scientific notation","نماد علمی"))}
-          <OptionRow<CalculatorPreferences["notation"]> {...common} value={p.notation} onChange={notation => patch({notation})}
+          <SettingSelect<CalculatorPreferences["notation"]> {...common} title={label("Scientific notation","نماد علمی")} value={p.notation} onChange={notation => patch({notation})}
             options={[["auto",label("Automatic","خودکار")],["plain",label("Plain","معمولی")],["scientific",label("Scientific","علمی")]]}/>
           {toggle(label("Thousands separators","جداکننده هزارگان"),p.grouping,grouping=>patch({grouping}))}
           <View style={[styles.sample,{backgroundColor:colors.background,borderColor:colors.border}]}>
@@ -144,13 +142,13 @@ export default function SettingsScreen() {
         </SettingGroup>
 
         <SettingGroup title={t(prefs.language,"appearance")} {...common}>
-          <OptionRow<ThemePreference> {...common} value={prefs.themePreference} onChange={prefs.setThemePreference}
+          <SettingSelect<ThemePreference> {...common} title={t(prefs.language,"appearance")} value={prefs.themePreference} onChange={prefs.setThemePreference}
             options={[["system",t(prefs.language,"system")],["light",t(prefs.language,"light")],["dark",t(prefs.language,"dark")]]}/>
         </SettingGroup>
         <SettingGroup title={t(prefs.language,"language")} {...common}>
           <LanguageSelect {...common} value={prefs.language} onChange={prefs.setLanguage}/>
           {subtitle(t(prefs.language,"numerals"))}
-          <OptionRow<NumeralStyle> {...common} value={prefs.numeralStyle} onChange={prefs.setNumeralStyle}
+          <SettingSelect<NumeralStyle> {...common} title={t(prefs.language,"numerals")} value={prefs.numeralStyle} onChange={prefs.setNumeralStyle}
             options={numeralStyleOptionsForLanguage(prefs.language).map(item=>[item.id,item.label+" "+item.sample] as const)}/>
           {body(label("Numeral style changes how digits appear, not their mathematical value.","نوع اعداد فقط شکل نمایش رقم‌ها را تغییر می‌دهد، نه مقدار ریاضی آن‌ها."))}
         </SettingGroup>
@@ -197,181 +195,72 @@ function SettingGroup({ title, theme, language, children }: { title: string; the
   );
 }
 
-function LanguageSelect({
-  value,
-  onChange,
-  theme,
-  language
-}: {
+function LanguageSelect({ value, onChange, theme, language }: {
   value: AppLanguage;
   onChange: (value: AppLanguage) => void;
   theme: "light" | "dark";
   language: AppLanguage;
 }) {
-  const [open, setOpen] = useState(false);
-  const colors = colorsFor(theme);
-  const direction = textDirection(language);
-  const row = rowDirection(language);
-  const selectedLanguage =
-    supportedLanguages.find((item) => item.id === value) ?? supportedLanguages[0];
-
-  return (
-    <>
-      <AnimatedPressable
-        accessibilityRole="button"
-        accessibilityLabel={selectedLanguage.nativeName}
-        accessibilityState={{ expanded: open }}
-        onPress={() => setOpen(true)}
-        style={({ pressed }) => [
-          styles.languageSelect,
-          {
-            flexDirection: row,
-            backgroundColor: pressed ? colors.primarySoft : colors.background,
-            borderColor: open || pressed ? colors.primary : colors.border
-          }
-        ]}
-      >
-        <Text
-          style={[
-            styles.languageSelectText,
-            { color: colors.text, writingDirection: direction }
-          ]}
-        >
-          {selectedLanguage.nativeName}
-        </Text>
-        <Text style={[styles.languageChevron, { color: colors.muted }]}>⌄</Text>
-      </AnimatedPressable>
-
-      <Modal
-        visible={open}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setOpen(false)}
-      >
-        <View style={styles.languageOverlay}>
-          <View
-            style={[
-              styles.languageModal,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border
-              }
-            ]}
-          >
-            <View style={[styles.languageModalHeader, { flexDirection: row }]}>
-              <Text
-                style={[
-                  styles.languageModalTitle,
-                  { color: colors.text, writingDirection: direction }
-                ]}
-              >
-                {t(language, "language")}
-              </Text>
-              <AnimatedPressable
-                accessibilityRole="button"
-                accessibilityLabel={t(language, "cancel")}
-                onPress={() => setOpen(false)}
-                style={styles.languageClose}
-              >
-                <Text style={[styles.languageCloseText, { color: colors.muted }]}>×</Text>
-              </AnimatedPressable>
-            </View>
-
-            <ScrollView
-              style={styles.languageList}
-              contentContainerStyle={styles.languageListContent}
-              showsVerticalScrollIndicator={false}
-            >
-              {supportedLanguages.map((item) => {
-                const selected = item.id === value;
-                return (
-                  <AnimatedPressable
-                    key={item.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={item.nativeName}
-                    accessibilityState={{ selected }}
-                    onPress={() => {
-                      onChange(item.id);
-                      setOpen(false);
-                    }}
-                    style={({ pressed }) => [
-                      styles.languageOption,
-                      {
-                        flexDirection: row,
-                        backgroundColor:
-                          selected || pressed ? colors.primarySoft : colors.background,
-                        borderColor:
-                          selected || pressed ? colors.primary : colors.border
-                      }
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.languageOptionText,
-                        {
-                          color: selected ? colors.primary : colors.text,
-                          writingDirection: item.rtl ? "rtl" : "ltr"
-                        }
-                      ]}
-                    >
-                      {item.nativeName}
-                    </Text>
-                    {selected ? (
-                      <Text style={[styles.languageCheck, { color: colors.primary }]}>✓</Text>
-                    ) : null}
-                  </AnimatedPressable>
-                );
-              })}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
-    </>
-  );
+  return <SettingSelect<AppLanguage>
+    title={t(language,"language")} value={value} onChange={onChange} theme={theme} language={language}
+    options={supportedLanguages.map(item=>[item.id,item.nativeName] as const)}
+    optionDirection={id=>supportedLanguages.find(item=>item.id===id)?.rtl ? "rtl" : "ltr"}
+  />;
 }
 
-function OptionRow<T extends string>({
-  value,
-  options,
-  onChange,
-  theme,
-  language
+// All single-choice preferences share the same compact, modal-backed selector.
+function SettingSelect<T extends string>({
+  title, value, options, onChange, theme, language, optionDirection
 }: {
+  title: string;
   value: T;
   options: readonly (readonly [T, string])[];
   onChange: (value: T) => void;
   theme: "light" | "dark";
   language: AppLanguage;
+  optionDirection?: (id:T) => "rtl" | "ltr";
 }) {
-  const colors = colorsFor(theme);
-  const direction = textDirection(language);
-  return (
-    <View style={styles.options}>
-      {options.map(([optionValue, label]) => {
-        const selected = optionValue === value;
-        return (
-          <AnimatedPressable
-            key={optionValue}
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            accessibilityState={{ selected }}
-            onPress={() => onChange(optionValue)}
-            style={({ pressed }) => [
-              styles.option,
-              {
-                backgroundColor: selected || pressed ? colors.primarySoft : colors.background,
-                borderColor: selected || pressed ? colors.primary : colors.border
-              }
-            ]}
-          >
-            <Text style={[styles.optionText, { color: selected ? colors.primary : colors.text, writingDirection: direction }]}>
-              {selected ? `✓ ${label}` : label}
-            </Text>
-          </AnimatedPressable>
-        );
-      })}
-    </View>
-  );
+  const [open,setOpen]=useState(false);
+  const colors=colorsFor(theme);
+  const direction=textDirection(language);
+  const row=rowDirection(language);
+  const align=textAlignment(language);
+  const selectedLabel=options.find(([id])=>id===value)?.[1] ?? value;
+  const close=()=>setOpen(false);
+  return <>
+    <AnimatedPressable accessibilityRole="button"
+      accessibilityLabel={title+": "+selectedLabel} accessibilityState={{expanded:open}}
+      onPress={()=>setOpen(true)}
+      style={({pressed})=>[styles.languageSelect,{flexDirection:row,
+        backgroundColor:pressed?colors.primarySoft:colors.background,
+        borderColor:pressed||open?colors.primary:colors.border}]}>
+      <Text style={[styles.languageSelectText,{color:colors.text,textAlign:align,writingDirection:optionDirection?.(value)??direction}]}>{selectedLabel}</Text>
+      <Text style={[styles.languageChevron,{color:colors.muted}]}>⌄</Text>
+    </AnimatedPressable>
+    <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
+      <View style={styles.languageOverlay}>
+        <View accessibilityViewIsModal style={[styles.languageModal,{backgroundColor:colors.surface,borderColor:colors.border}]}>
+          <View style={[styles.languageModalHeader,{flexDirection:row}]}>
+            <Text style={[styles.languageModalTitle,{color:colors.text,textAlign:align,writingDirection:direction}]}>{title}</Text>
+            <AnimatedPressable accessibilityRole="button" accessibilityLabel={t(language,"cancel")} onPress={close} style={styles.languageClose}>
+              <Text style={[styles.languageCloseText,{color:colors.muted}]}>×</Text>
+            </AnimatedPressable>
+          </View>
+          <ScrollView style={styles.languageList} contentContainerStyle={styles.languageListContent} showsVerticalScrollIndicator={true}>
+            {options.map(([id,label])=>{
+              const selected=id===value;
+              return <AnimatedPressable key={id} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected}}
+                onPress={()=>{onChange(id);close();}}
+                style={({pressed})=>[styles.languageOption,{flexDirection:row,backgroundColor:selected||pressed?colors.primarySoft:colors.background,borderColor:selected||pressed?colors.primary:colors.border}]}>
+                <Text style={[styles.languageOptionText,{color:selected?colors.primary:colors.text,textAlign:align,writingDirection:optionDirection?.(id)??direction}]}>{label}</Text>
+                {selected&&<Text style={[styles.languageCheck,{color:colors.primary}]}>✓</Text>}
+              </AnimatedPressable>;
+            })}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  </>;
 }
 
 const styles = StyleSheet.create({
@@ -381,18 +270,16 @@ const styles = StyleSheet.create({
   title: { fontSize: 27, fontWeight: "800", writingDirection: "rtl" },
   back: { width: 46, height: 46, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   backText: { fontSize: 24, fontWeight: "700" },
-  group: { padding: 18, borderRadius: 24 },
+  group: { padding: 14, borderRadius: 20 },
   groupTitle: { fontSize: 17, fontWeight: "800", textAlign: "right", writingDirection: "rtl" },
-  groupBody: { marginTop: 12, gap: 10 },
+  groupBody: { marginTop: 10, gap: 8 },
   subheading: { fontSize: 14, fontWeight: "700", marginTop: 4 },
-  precisionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  precisionValue: { fontSize: 22, fontWeight: "800" },
   sample: { padding: 12, borderRadius: 13, borderWidth: 1, gap: 6 },
   sampleNumber: { fontSize: 24, fontWeight: "700", writingDirection: "ltr", textAlign: "left" },
   switchLabel: { flex: 1, fontSize: 14, fontWeight: "600", marginHorizontal: 4 },
-  options: { gap: 9 },
   languageSelect: {
-    minHeight: 52,
+    minHeight: 48,
+    paddingVertical: 8,
     borderWidth: 1,
     borderRadius: 15,
     paddingHorizontal: 14,
@@ -429,12 +316,13 @@ const styles = StyleSheet.create({
     marginBottom: 12
   },
   languageModalTitle: {
-    fontSize: 20,
+    flex: 1,
+    fontSize: 18,
     fontWeight: "800"
   },
   languageClose: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center"
   },
@@ -443,6 +331,8 @@ const styles = StyleSheet.create({
     lineHeight: 32
   },
   languageList: {
+    flexGrow: 0,
+    flexShrink: 1,
     maxHeight: 470
   },
   languageListContent: {
