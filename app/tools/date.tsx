@@ -14,7 +14,7 @@ import { t } from "@/i18n/translations";
 import { toolCopy } from "@/i18n/toolCopy";
 import { toolGuidance } from "@/i18n/toolGuidance";
 import {
-  addCalendarDuration,
+  tryAddCalendarDuration,
   calendarDifference,
   compareDates,
   formatCalendarDate,
@@ -125,7 +125,8 @@ export default function DateToolScreen() {
     }
 
     const signed = operation === "subtract" ? -parsedAmount : parsedAmount;
-    const calculated = addCalendarDuration(first, signed, unit, calendar);
+    const calculated = tryAddCalendarDuration(first, signed, unit, calendar);
+    if (!calculated) return { rows: [], error: copy.date.durationError };
 
     return {
       rows: [{

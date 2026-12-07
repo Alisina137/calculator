@@ -98,7 +98,10 @@ export default function AgeToolScreen() {
       month: birthDate.month,
       day: Math.min(birthDate.day, daysInMonth(calendar, birthdayYear, birthDate.month))
     };
-    const daysUntil = toDayNumber(nextBirthday, calendar) - toDayNumber(endDate, calendar);
+    let daysUntil: number | null = null;
+    if (birthdayYear <= (calendar === "jalali" ? 3177 : 9999)) {
+      daysUntil = toDayNumber(nextBirthday, calendar) - toDayNumber(endDate, calendar);
+    }
 
     const exact =
       language === "fa"
@@ -118,7 +121,7 @@ export default function AgeToolScreen() {
         },
         {
           label: copy.age.nextBirthday,
-          value: daysUntil === 0
+          value: daysUntil === null ? "—" : daysUntil === 0
             ? copy.age.today
             : displayDigits(language === "fa" ? `${daysUntil} روز` : `${daysUntil} days`, numeralStyle)
         }

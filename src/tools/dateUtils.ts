@@ -149,6 +149,8 @@ export function isValidCalendarDate(
     !Number.isInteger(date.month) ||
     !Number.isInteger(date.day) ||
     date.year < 1 ||
+    date.year > 9999 ||
+    date.day < 1 ||
     date.month < 1 ||
     date.month > 12
   ) {
@@ -247,6 +249,16 @@ export function addCalendarDuration(
   const year = start.year + amount;
   const day = Math.min(start.day, daysInMonth(calendar, year, start.month));
   return { year, month: start.month, day };
+}
+
+// UI-safe operation: reject out-of-range inputs/results and prevent
+// unsupported Jalali dates from escaping as rendering exceptions.
+export function tryAddCalendarDuration(start:CalendarDate,amount:number,unit:"days"|"weeks"|"months"|"years",calendar:CalendarType):CalendarDate|null {
+  if (!isValidCalendarDate(start,calendar)||!Number.isSafeInteger(amount)||Math.abs(amount)>3660000) return null;
+  try {
+    const result=addCalendarDuration(start,amount,unit,calendar);
+    return isValidCalendarDate(result,calendar)?result:null;
+  } catch { return null; }
 }
 
 export function todayInCalendar(calendar: CalendarType): CalendarDate {

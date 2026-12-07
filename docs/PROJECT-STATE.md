@@ -279,3 +279,8 @@ Phase 9 — History 2.0.
 - Added four contrast, responsive sizing and localization regression tests. Device checks for TalkBack, font scale, orientation and motion remain required; no blanket accessibility certification claimed.
 
 - Extended selected-state contrast, accessible modal semantics and compact controls across Settings, History, Tools, currency/unit selectors and date picker. Reduced-motion preference also controls selector modal transitions and unit swap animation. Scientific keypad scroll fallback keeps both panels together on short landscape screens.
+
+## Phase 15 — Final quality audit (verification pending)
+- Fixed exponential result reuse, expression length guard, standard accessible key activation and long-press reset, startup hydration gate, serialized preferences, asynchronous equals race, expired currency screen request guard, invalid day/date range and safe duration handling, next birthday range boundary, nonfinite everyday tool results.
+- Added five release regression tests. No native dependency, fingerprint policy, package scripts, or app identifiers changed.
+- Final source audit and release guide updated. Physical-device acceptance, full localization of new tool labels, dependency audit triage, live upstream rate response, Play production AAB and console declarations are not certified by source CI alone.

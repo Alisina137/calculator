@@ -46,6 +46,7 @@ export default function DiscountToolScreen() {
       qty
     );
 
+    if (![savedEach,finalEach,total,totalSaved].every(Number.isFinite)) return {rows:[],error:copy.invalidValues};
     return {
       rows: [
         {

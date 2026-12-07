@@ -269,6 +269,7 @@ export default function CalculatorScreen() {
     next: string,
     caret = next.length
   ) => {
+    if (next.length>4096) {setInputError(calculationErrorMessage(language,"OVERFLOW"));return;}
     setInputError(null);
     setFinalized(null);
     setRepeatOperation(null);
@@ -408,7 +409,8 @@ export default function CalculatorScreen() {
         createdAt: Date.now()
       };
 
-      await addHistory(record.expression, record.result);
+      // Commit the calculation synchronously; storage completion must not overwrite a later edit.
+      void addHistory(record.expression, record.result);
       setLastAnswer(result.value);
       setRepeatOperation(nextRepeat);
       setFinalized(record);
@@ -872,6 +874,7 @@ export default function CalculatorScreen() {
             accessibilityLabel={language === "fa" ? "عبارت محاسبه" : "Calculation expression"}
             maxFontSizeMultiplier={1.3}
             accessibilityLiveRegion="polite"
+            maxLength={4096}
             value={displayExpression}
             onChangeText={(value) => {
               const canonical = normalizeDigits(value);

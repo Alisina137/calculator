@@ -52,7 +52,7 @@ export default function CurrencyScreen(){
    const clock=Date.now(),fresh=normalizeRates(await response.json(),clock);
    if(!fresh)throw Error("invalid rates");
    const old=readCachedRates(raw,clock);
-   if(!old||fresh.date>=old.date)setDrafts({"currency.snapshot":JSON.stringify(fresh)});
+   if(mounted.current&&(!old||fresh.date>=old.date))setDrafts({"currency.snapshot":JSON.stringify(fresh)});
    if(mounted.current){setNow(clock);setStatus("updated");}
   }catch{if(mounted.current){setNow(Date.now());setStatus("failed");}}
   finally{clearTimeout(timeout);if(request.current===controller)request.current=null;}

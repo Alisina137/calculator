@@ -77,6 +77,13 @@ function tokenize(expression: string): Token[] {
         throw new CalculatorParseError("INVALID_NUMBER");
       }
 
+      // The formatter emits exponential notation; accept it on reuse, while
+      // preserving the standalone Euler constant (e.g. 2e or e+1).
+      const exponent = /^[eE][+-]?\d+/.exec(input.slice(index));
+      if (exponent) {
+        raw += exponent[0];
+        index += exponent[0].length;
+      }
       const value = Number(raw);
       if (!Number.isFinite(value)) {
         throw new CalculatorParseError("INVALID_NUMBER");
@@ -519,6 +526,7 @@ export function evaluateExpression(
   angleUnit: AngleUnit = "DEG"
 ): CalculationResult {
   try {
+    if (expression.length > 4096) throw new CalculatorParseError("OVERFLOW");
     const canonical = canonicalizeExpression(expression);
     const opens = [...canonical].filter((character) => character === "(").length;
     const closes = [...canonical].filter((character) => character === ")").length;

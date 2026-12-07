@@ -28,7 +28,8 @@ export function percentOf(percent: number, base: number): number {
 }
 
 export function percentageOf(part: number, total: number): number | null {
-  return total === 0 ? null : (part / total) * 100;
+  const result = total === 0 ? NaN : (part / total) * 100;
+  return Number.isFinite(result) ? result : null;
 }
 
 export function percentageChange(original: number, next: number): {
@@ -37,7 +38,8 @@ export function percentageChange(original: number, next: number): {
 } | null {
   if (original === 0) return null;
   const amount = next - original;
-  return { amount, percent: (amount / original) * 100 };
+  const percent = (amount / original) * 100;
+  return Number.isFinite(amount)&&Number.isFinite(percent)?{amount,percent}:null;
 }
 
 

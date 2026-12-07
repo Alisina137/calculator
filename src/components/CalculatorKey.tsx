@@ -34,7 +34,7 @@ export function CalculatorKey({
   const isClear = label === "AC" || label === "C";
   const isDelete = label === "⌫";
   const tooltipEligible = (operator || emphasized) && !onLongPressAction;
-  const triggerOnPressIn = !tooltipEligible && !onLongPressAction;
+  // Use standard onPress activation for touch, keyboard and TalkBack.
 
   const vibrate = (duration = 8) => {
     if (hapticsEnabled) Vibration.vibrate(hapticDuration(duration, calculatorPreferences.hapticStrength));
@@ -53,6 +53,7 @@ export function CalculatorKey({
             C: "پاک کردن ورودی",
             "⌫": "حذف",
             "%": "درصد",
+            "±": "تغییر علامت",
             "÷": "تقسیم",
             "×": "ضرب",
             "−": "منها",
@@ -64,6 +65,7 @@ export function CalculatorKey({
             C: "Clear entry",
             "⌫": "Delete",
             "%": "Percent",
+            "±": "Change sign",
             "÷": "Divide",
             "×": "Multiply",
             "−": "Subtract",
@@ -123,25 +125,18 @@ export function CalculatorKey({
             : undefined
       }
       onPressIn={() => {
-        if (triggerOnPressIn) {
-          firePress();
-        }
+        longPressTriggered.current = false;
       }}
       onPressOut={() => {
         setShowTooltip(false);
       }}
-      onPress={
-        triggerOnPressIn
-          ? undefined
-          : () => {
-              if (longPressTriggered.current) {
-                longPressTriggered.current = false;
-                return;
-              }
-
-              firePress();
-            }
-      }
+      onPress={() => {
+        if (longPressTriggered.current) {
+          longPressTriggered.current = false;
+          return;
+        }
+        if (!disabled) firePress();
+      }}
       style={({ pressed }) => [
         styles.button,
         compact ? styles.compactButton : styles.roundButton,

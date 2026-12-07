@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useColorScheme } from "react-native";
 import { calculatorDefaults, normalizeCalculatorPreferences, type CalculatorPreferences } from "@/preferences/calculatorPreferences";
 import { supportedLanguages, type AppLanguage } from "@/i18n/languages";
@@ -55,6 +55,7 @@ export function AppPreferencesProvider({ children }: { children: React.ReactNode
     date: false
   });
   const [hydrated, setHydrated] = useState(false);
+  const writes=useRef<Promise<void>>(Promise.resolve());
   const [calculatorPreferences, setCalculatorPreferencesState] = useState(calculatorDefaults);
 
   useEffect(() => {
@@ -118,7 +119,8 @@ export function AppPreferencesProvider({ children }: { children: React.ReactNode
       calculatorPreferences
     };
 
-    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(payload)).catch(() => undefined);
+    const serialized=JSON.stringify(payload);
+    writes.current=writes.current.then(()=>AsyncStorage.setItem(STORAGE_KEY,serialized)).catch(()=>undefined);
   }, [language, numeralStyle, themePreference, hapticsEnabled, toolGuidance, calculatorPreferences, hydrated]);
 
   const resolvedTheme: ResolvedTheme =

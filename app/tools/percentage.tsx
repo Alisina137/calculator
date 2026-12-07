@@ -55,6 +55,7 @@ export default function PercentageToolScreen() {
     }
 
     if (mode === "of") {
+      if (!Number.isFinite(percentOf(a,b))) return {rows:[],error:copy.invalidNumber};
       return {
         rows: [{
           label: copy.result,
@@ -67,7 +68,7 @@ export default function PercentageToolScreen() {
 
     if (mode === "ratio") {
       const value = percentageOf(a, b);
-      if (value == null) return { rows: [], error: copy.percentage.totalZero };
+      if (value == null) return { rows: [], error: b===0?copy.percentage.totalZero:copy.invalidNumber };
       return {
         rows: [{
           label: percentWord,
@@ -80,11 +81,12 @@ export default function PercentageToolScreen() {
 
     const change = percentageChange(a, b);
     if (!change) {
-      return { rows: [], error: copy.percentage.initialZero };
+      return { rows: [], error: a===0?copy.percentage.initialZero:copy.invalidNumber };
     }
 
     const amount = mode === "decrease" ? a - b : b - a;
     const percent = (amount / a) * 100;
+    if (!Number.isFinite(amount)||!Number.isFinite(percent)) return {rows:[],error:copy.invalidNumber};
 
     return {
       rows: [
