@@ -227,3 +227,10 @@ Phase 9 — History 2.0.
 - Scientific portrait keys are 40 high with smaller gaps and a flexible display; overflow remains scrollable.
 - Portrait header mode control now toggles both directions with a scientific (√π) or simple (+−) icon according to the current mode. Landscape retains the simple-mode icon in the scientific control row. Existing expressions and calculation state are preserved.
 - JavaScript/TypeScript-only update; native runtime settings unchanged. Device layout acceptance remains pending.
+
+## Phase 9 — History 2.0 (implementation; verification pending)
+- Local history grouped by Today, Yesterday and Older; localized date/time and numerals.
+- Expression/result search with normalized digits/operators, All/Favorites filter, persisted pin state, full expression/result reuse, native share, and one-step undo for single deletion.
+- Confirmed clear-all remains destructive and includes favorites; it invalidates undo. History remains local and capped at 500 newest records; favorites do not exempt entries from the cap. Undo restores the last deleted entry in its chronological place.
+- Existing v1 history key preserved; legacy entries migrate on read, malformed records are filtered, and history writes are serialized. Virtualized SectionList handles 500 records.
+- All new tests registered via the existing test entry point without changing package.json or native runtime settings.

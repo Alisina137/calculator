@@ -26,6 +26,7 @@ export type HistoryEntry = {
   expression: string;
   result: string;
   createdAt: number;
+  pinned?: boolean;
 };
 
 export type FinalizedCalculation = Omit<HistoryEntry, "id">;

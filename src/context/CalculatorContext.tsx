@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { AngleUnit, HistoryEntry } from "@/calculation/types";
+import { addHistoryEntry, restoreHistory, toggleHistoryPin, restoreDeletedEntry } from "@/calculation/history";
 
 const HISTORY_KEY = "calculator.history.v1";
 const DRAFT_KEY = "calculator.draft.v1";
@@ -8,7 +9,6 @@ const SCIENTIFIC_KEY = "calculator.scientific.v1";
 const ANGLE_KEY = "calculator.angle.v1";
 const MEMORY_KEY = "calculator.memory.v1";
 const LAST_ANSWER_KEY = "calculator.lastAnswer.v1";
-const HISTORY_LIMIT = 500;
 
 type CalculatorContextValue = {
   expression: string;
@@ -17,6 +17,10 @@ type CalculatorContextValue = {
   addHistory: (expression: string, result: string) => Promise<void>;
   deleteHistory: (id: string) => Promise<void>;
   clearHistory: () => Promise<void>;
+  togglePin: (id: string) => Promise<void>;
+  canUndoDelete: boolean;
+  undoDelete: () => Promise<void>;
+  dismissUndo: () => void;
   reuseResult: (entry: HistoryEntry) => void;
   reuseExpression: (entry: HistoryEntry) => void;
   scientificMode: boolean;
@@ -32,17 +36,6 @@ type CalculatorContextValue = {
 
 const CalculatorContext = createContext<CalculatorContextValue | null>(null);
 
-function isHistoryEntry(value: unknown): value is HistoryEntry {
-  if (!value || typeof value !== "object") return false;
-  const entry = value as Partial<HistoryEntry>;
-  return (
-    typeof entry.id === "string" &&
-    typeof entry.expression === "string" &&
-    typeof entry.result === "string" &&
-    typeof entry.createdAt === "number"
-  );
-}
-
 function parseStoredNumber(value: string | null) {
   if (value == null) return null;
   const parsed = Number(value);
@@ -53,6 +46,9 @@ export function CalculatorProvider({ children }: { children: React.ReactNode }) 
   const [expression, setExpression] = useState("");
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const historyRef = useRef<HistoryEntry[]>([]);
+  const historyWrites = useRef<Promise<void>>(Promise.resolve());
+  const deletedRef = useRef<HistoryEntry | null>(null);
+  const [canUndoDelete, setCanUndoDelete] = useState(false);
   const [scientificMode, setScientificMode] = useState(false);
   const [angleUnit, setAngleUnit] = useState<AngleUnit>("DEG");
   const [memoryValue, setMemoryValue] = useState<number | null>(null);
@@ -83,11 +79,12 @@ export function CalculatorProvider({ children }: { children: React.ReactNode }) 
         if (!active) return;
 
         if (savedHistory) {
-          const parsed = JSON.parse(savedHistory);
-          if (Array.isArray(parsed)) {
-            const restored = parsed.filter(isHistoryEntry).slice(0, HISTORY_LIMIT);
+          try {
+            const restored = restoreHistory(JSON.parse(savedHistory));
             historyRef.current = restored;
             setHistory(restored);
+          } catch {
+            // Invalid history must not prevent restoring the remaining preferences.
           }
         }
 
@@ -146,11 +143,10 @@ export function CalculatorProvider({ children }: { children: React.ReactNode }) 
     historyRef.current = next;
     setHistory(next);
 
-    try {
-      await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(next));
-    } catch {
-      // Keep the in-memory calculator usable even if local persistence fails.
-    }
+    const payload = JSON.stringify(next);
+    historyWrites.current = historyWrites.current.catch(() => undefined)
+      .then(() => AsyncStorage.setItem(HISTORY_KEY, payload)).catch(() => undefined);
+    await historyWrites.current;
   };
 
   const addHistory = async (entryExpression: string, result: string) => {
@@ -161,18 +157,35 @@ export function CalculatorProvider({ children }: { children: React.ReactNode }) 
       createdAt: Date.now()
     };
 
-    const latest = historyRef.current[0];
-    if (latest?.expression === entryExpression && latest.result === result) return;
+    const next = addHistoryEntry(historyRef.current, entry);
+    if (next !== historyRef.current) await persistHistory(next);
+  };
 
-    const next = [entry, ...historyRef.current].slice(0, HISTORY_LIMIT);
-    await persistHistory(next);
+  const dismissUndo = () => {
+    deletedRef.current = null;
+    setCanUndoDelete(false);
   };
 
   const deleteHistory = async (id: string) => {
-    await persistHistory(historyRef.current.filter((entry) => entry.id !== id));
+    const entry = historyRef.current.find(item => item.id === id);
+    if (!entry) return;
+    deletedRef.current = entry;
+    setCanUndoDelete(true);
+    await persistHistory(historyRef.current.filter(item => item.id !== id));
+  };
+
+  const undoDelete = async () => {
+    const entry = deletedRef.current;
+    dismissUndo();
+    if (entry) await persistHistory(restoreDeletedEntry(historyRef.current, entry));
+  };
+
+  const togglePin = async (id: string) => {
+    await persistHistory(toggleHistoryPin(historyRef.current, id));
   };
 
   const clearHistory = async () => {
+    dismissUndo();
     await persistHistory([]);
   };
 
@@ -184,6 +197,10 @@ export function CalculatorProvider({ children }: { children: React.ReactNode }) 
       addHistory,
       deleteHistory,
       clearHistory,
+      togglePin,
+      canUndoDelete,
+      undoDelete,
+      dismissUndo,
       reuseResult: (entry: HistoryEntry) => setExpression(entry.result),
       reuseExpression: (entry: HistoryEntry) => setExpression(entry.expression),
       scientificMode,
@@ -196,7 +213,7 @@ export function CalculatorProvider({ children }: { children: React.ReactNode }) 
       setLastAnswer,
       hydrated
     }),
-    [expression, history, scientificMode, angleUnit, memoryValue, lastAnswer, hydrated]
+    [expression, history, scientificMode, angleUnit, memoryValue, lastAnswer, hydrated, canUndoDelete]
   );
 
   return <CalculatorContext.Provider value={value}>{children}</CalculatorContext.Provider>;
