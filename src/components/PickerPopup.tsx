@@ -11,7 +11,7 @@ export function PickerPopup({visible,onClose,children}:{visible:boolean;onClose:
   const reduced=useReducedMotion();
   return <Modal transparent visible={visible} animationType={reduced?"none":"fade"} onRequestClose={onClose}>
     <View style={styles.overlay}>
-      <Pressable style={StyleSheet.absoluteFillObject} onPress={onClose} accessible={false} importantForAccessibility="no" />
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} importantForAccessibility="no" />
       {children}
     </View>
   </Modal>;
