@@ -58,6 +58,7 @@ export function ToolCard({
 
 const styles = StyleSheet.create({
   card: {
+    flex: 1,
     minHeight: 86,
     borderRadius: 23,
     padding: 16,

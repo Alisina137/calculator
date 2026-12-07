@@ -32,7 +32,7 @@ export function useToolsWorkspace(){
   const ctx=useContext(Context);
   if(!ctx)throw new Error("ToolsWorkspaceProvider missing");
   const {state,update,hydrated}=ctx;
-  return {state,hydrated,
+  return {state,hydrated,clearWorkspace:()=>update(()=>emptyWorkspace),
     recordTool:(id:ToolId)=>update(s=>({...s,recent:uniqueRecent(s.recent,id,x=>x,5)})),
     toggleFavorite:(id:ToolId)=>update(s=>({...s,favorites:s.favorites.includes(id)?s.favorites.filter(x=>x!==id):[...s.favorites,id]})),
     recordPair:(pair:UnitPair)=>update(s=>({...s,recentPairs:uniqueRecent(s.recentPairs,pair,pairKey)})),

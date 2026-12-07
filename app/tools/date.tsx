@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useToolDraft } from "@/context/ToolsWorkspaceContext";
 import { CalendarDatePicker } from "@/components/CalendarDatePicker";
 import {
   ChoiceRow,
@@ -59,21 +60,14 @@ export default function DateToolScreen() {
   const copy = toolCopy(language);
   const preferredCalendar: CalendarType =
     calculatorPreferences.defaultCalendar === "auto" ? (numeralStyle === "latin" ? "gregorian" : "jalali") : calculatorPreferences.defaultCalendar;
-  const [calendar, setCalendar] = useState<CalendarType>(preferredCalendar);
-  const initial = formatCalendarDate(todayInCalendar(preferredCalendar));
-  const [mode, setMode] = useState<Mode>("difference");
-  const [dateA, setDateA] = useState(initial);
-  const [dateB, setDateB] = useState(initial);
-  const [amount, setAmount] = useState("");
-  const [unit, setUnit] = useState<DurationUnit>("days");
-  const [operation, setOperation] = useState<Operation>("add");
-
-  useEffect(() => {
-    const today = formatCalendarDate(todayInCalendar(preferredCalendar));
-    setCalendar(preferredCalendar);
-    setDateA(today);
-    setDateB(today);
-  }, [preferredCalendar]);
+  const [calendar, setCalendar] = useToolDraft<CalendarType>("date.calendar", preferredCalendar, ["gregorian","jalali"]);
+  const initial = formatCalendarDate(todayInCalendar(calendar));
+  const [mode, setMode] = useToolDraft<Mode>("date.mode", "difference", ["difference","arithmetic"]);
+  const [dateA, setDateA] = useToolDraft<string>("date.dateA", initial);
+  const [dateB, setDateB] = useToolDraft<string>("date.dateB", initial);
+  const [amount, setAmount] = useToolDraft<string>("date.amount", "");
+  const [unit, setUnit] = useToolDraft<DurationUnit>("date.unit", "days", ["days","weeks","months","years"]);
+  const [operation, setOperation] = useToolDraft<Operation>("date.operation", "add", ["add","subtract"]);
 
   const switchCalendar = (next: CalendarType) => {
     const today = formatCalendarDate(todayInCalendar(next));

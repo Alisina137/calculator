@@ -19,7 +19,8 @@ The application stores only data needed for local functionality:
 - calculator mode and angle preference,
 - language and numeral preference,
 - appearance preference,
-- haptic preference.
+- haptic preference,
+- saved tool inputs, recent and favorite tools, and conversion pairs.
 
 This information is stored locally on the user's device.
 
@@ -46,7 +47,7 @@ The MVP has:
 
 ## Clearing local information
 
-Calculation history can be cleared from the History screen or Settings. The application asks for confirmation before clearing all history.
+Calculation history can be cleared from the History screen or Settings. The application asks for confirmation before clearing all history. Settings also provides a separate confirmed action to clear saved tool inputs, favorites, and recent tools.
 
 ## Future changes
 

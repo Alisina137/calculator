@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useToolDraft } from "@/context/ToolsWorkspaceContext";
 import {
   ChoiceRow,
   ResultCard,
@@ -26,9 +27,9 @@ export default function PercentageToolScreen() {
   const { language, numeralStyle, resolvedTheme } = useAppPreferences();
   const copy = toolCopy(language);
   const percentWord = copy.percent;
-  const [mode, setMode] = useState<Mode>("of");
-  const [first, setFirst] = useState("");
-  const [second, setSecond] = useState("");
+  const [mode, setMode] = useToolDraft<Mode>("percentage.mode", "of", ["of","ratio","increase","decrease"]);
+  const [first, setFirst] = useToolDraft<string>("percentage.first", "");
+  const [second, setSecond] = useToolDraft<string>("percentage.second", "");
 
   const changeMode = (next: Mode) => {
     if (next === mode) return;

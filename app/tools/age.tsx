@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useToolDraft } from "@/context/ToolsWorkspaceContext";
 import { CalendarDatePicker } from "@/components/CalendarDatePicker";
 import {
   ChoiceRow,
@@ -54,19 +55,11 @@ export default function AgeToolScreen() {
   const copy = toolCopy(language);
   const preferredCalendar: CalendarType =
     calculatorPreferences.defaultCalendar === "auto" ? (numeralStyle === "latin" ? "gregorian" : "jalali") : calculatorPreferences.defaultCalendar;
-  const [calendar, setCalendar] = useState<CalendarType>(preferredCalendar);
-  const [birth, setBirth] = useState("");
-  const [calculationDate, setCalculationDate] = useState(
-    formatCalendarDate(todayInCalendar(preferredCalendar))
+  const [calendar, setCalendar] = useToolDraft<CalendarType>("age.calendar", preferredCalendar, ["gregorian","jalali"]);
+  const [birth, setBirth] = useToolDraft<string>("age.birth", "");
+  const [calculationDate, setCalculationDate] = useToolDraft<string>("age.calculationDate", 
+    formatCalendarDate(todayInCalendar(calendar))
   );
-
-  useEffect(() => {
-    setCalendar(preferredCalendar);
-    setBirth("");
-    setCalculationDate(
-      formatCalendarDate(todayInCalendar(preferredCalendar))
-    );
-  }, [preferredCalendar]);
 
   const switchCalendar = (next: CalendarType) => {
     setCalendar(next);

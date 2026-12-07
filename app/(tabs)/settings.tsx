@@ -4,6 +4,7 @@ import * as Updates from "expo-updates";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
 import { useAppPreferences } from "@/context/AppPreferencesContext";
+import { useToolsWorkspace } from "@/context/ToolsWorkspaceContext";
 import { useCalculator } from "@/context/CalculatorContext";
 import { t } from "@/i18n/translations";
 import { historyCopy } from "@/i18n/historyCopy";
@@ -20,6 +21,7 @@ export default function SettingsScreen() {
   const prefs = useAppPreferences();
   const { clearHistory, history, setAngleUnit, setScientificMode } = useCalculator();
   const p = prefs.calculatorPreferences;
+  const { clearWorkspace } = useToolsWorkspace();
   const [health, setHealth] = useState<"idle" | "checking" | "ok" | "unavailable">("idle");
   const [updateStatus, setUpdateStatus] = useState<"idle" | "checking" | "available" | "current" | "unavailable" | "downloaded">("idle");
   const label = (english: string, persian: string) => prefs.language === "fa" ? persian : english;
@@ -155,6 +157,7 @@ export default function SettingsScreen() {
         <SettingGroup title={label("Data & history","داده‌ها و تاریخچه")} {...common}>
           {body(label("Saved calculations: ","محاسبات ذخیره‌شده: ")+displayDigits(String(history.length),prefs.numeralStyle))}
           {button(t(prefs.language,"clearHistory"),confirmClearHistory,true,history.length===0)}
+          {button(label("Clear saved tool data","پاک کردن داده‌های ابزارها"),()=>Alert.alert(label("Clear saved tool data?","داده‌های ابزارها پاک شود؟"),label("Removes saved inputs, recent tools, favorites and unit pairs.","ورودی‌ها، ابزارهای اخیر، علاقه‌مندی‌ها و جفت واحدها پاک می‌شوند."),[{text:t(prefs.language,"cancel"),style:"cancel"},{text:t(prefs.language,"confirm"),style:"destructive",onPress:clearWorkspace}]),true)}
           {button(label("Reset all settings","بازنشانی همه تنظیمات"),()=>confirmReset(true),true)}
         </SettingGroup>
         <SettingGroup title={label("Updates","به‌روزرسانی‌ها")} {...common}>

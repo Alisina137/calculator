@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useToolDraft } from "@/context/ToolsWorkspaceContext";
 import {
   ResultCard,
   ToolField,
@@ -17,9 +18,9 @@ export default function DiscountToolScreen() {
   const { language, numeralStyle, resolvedTheme } = useAppPreferences();
   const copy = toolCopy(language);
   const percentWord = copy.percent;
-  const [price, setPrice] = useState("");
-  const [discount, setDiscount] = useState("");
-  const [quantity, setQuantity] = useState("1");
+  const [price, setPrice] = useToolDraft<string>("discount.price", "");
+  const [discount, setDiscount] = useToolDraft<string>("discount.discount", "");
+  const [quantity, setQuantity] = useToolDraft<string>("discount.quantity", "1");
 
   const result = useMemo(() => {
     if (!price.trim() || !discount.trim()) return { rows: [], error: "" };
