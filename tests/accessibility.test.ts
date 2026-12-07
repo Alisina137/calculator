@@ -28,7 +28,7 @@ test("landscape rows grow together while retaining short-screen fallback",()=>{
 });
 
 
-import {landscapePanelRatio,landscapePanelSpacing} from "../src/theme/accessibility";
+import {landscapePanelRatio,landscapePanelSpacing,landscapePanelWidths,landscapeKeypadInsets} from "../src/theme/accessibility";
 test("approved landscape panel ratio and compact five-row scientific distribution",()=>{
  assert.deepEqual(landscapePanelRatio,{scientific:45,standard:55});
  for(const h of [34,40,48]){
@@ -39,3 +39,14 @@ test("approved landscape panel ratio and compact five-row scientific distributio
  assert.equal(landscapePanelSpacing(400,34).memoryInset,0);
  assert.ok(landscapePanelSpacing(600,34).memoryInset<landscapePanelSpacing(900,34).memoryInset);
 });
+
+ test("measured landscape viewport allocates exactly 45/55 after padding and gutter",()=>{
+  for(const viewport of [320,480,640,758,800,1000,1366.5]){
+   const {scientific,standard,available}=landscapePanelWidths(viewport);
+   assert.ok(Math.abs(scientific/available-0.45)<1e-10);
+   assert.ok(Math.abs(standard/available-0.55)<1e-10);
+   assert.ok(Math.abs(scientific+standard+2*landscapeKeypadInsets.contentPadding+landscapeKeypadInsets.gutter-viewport)<1e-9);
+  }
+  assert.deepEqual(landscapePanelWidths(826),{scientific:360,standard:440,available:800});
+  assert.deepEqual(landscapePanelWidths(0),{scientific:0,standard:0,available:0});
+ });

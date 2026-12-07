@@ -23,12 +23,21 @@ export function landscapeKeyHeight(height:number,top:number,bottom:number):numbe
 
 // Approved scientific landscape split, excluding the inter-panel gutter.
 export const landscapePanelRatio = {scientific:45,standard:55} as const;
+export const landscapeKeypadInsets = {pagePadding:8,contentPadding:8,gutter:10} as const;
+
+// viewportWidth is the measured ScrollView width, already inside the safe area
+// and page padding. Subtract the content padding and gutter only once.
+export function landscapePanelWidths(viewportWidth:number){
+ const available=Math.max(0,viewportWidth-2*landscapeKeypadInsets.contentPadding-landscapeKeypadInsets.gutter);
+ const scientific=available*landscapePanelRatio.scientific/100;
+ return {scientific,standard:available-scientific,available};
+}
 
 // Keep the five scientific rows compact, starting at the same height as
 // the right utility row and ending at the same height as the numeric keypad.
 // Inset only the memory controls, not the mode toggle or numeric keypad.
-export function landscapePanelSpacing(safeWidth:number,keyHeight:number){
-  const rightWidth=Math.max(0,safeWidth-16-16-10)*landscapePanelRatio.standard/100;
+export function landscapePanelSpacing(viewportWidth:number,keyHeight:number){
+  const rightWidth=landscapePanelWidths(viewportWidth).standard;
   return {
     scientificGap:(keyHeight+5*6)/4,
     memoryInset:Math.max(0,Math.min(28,Math.floor(rightWidth*0.08),Math.floor((rightWidth-220)*0.5)))

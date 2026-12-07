@@ -122,3 +122,6 @@ The physical-device pass is complete when:
 
 ## Phase 15.5 — Scientific landscape balance
 - Verify left scientific panel is 45% and right standard panel 55% of usable keypad width excluding the gutter. Scientific top row starts beside memory controls, compact keys remain unchanged in height, both panels end together. MC M+ M− MR ANS are inset to the right, mode toggle remains above division. Confirm both 2nd layers, small-screen scroll fallback, light/dark and RTL; basic portrait layout unchanged.
+
+## Phase 15.5.1 — Exact landscape width acceptance
+- In landscape, measure the outer left and right panel bounds excluding the 10dp inter-panel gutter; left/(left+right) should be 0.45 (within device pixel rounding). Confirm primary/2nd layers do not change panel width; rotate and switch mode; verify memory inset, compact height, bottom alignment, RTL and portrait unchanged.

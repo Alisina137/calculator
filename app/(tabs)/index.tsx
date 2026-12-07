@@ -10,7 +10,7 @@ import {
   View
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { portraitKeySize, landscapeKeyHeight, landscapePanelSpacing, landscapePanelRatio } from "@/theme/accessibility";
+import { portraitKeySize, landscapeKeyHeight, landscapePanelSpacing, landscapePanelWidths, landscapeKeypadInsets } from "@/theme/accessibility";
 import { standardRows, memoryKeys, primaryScientificRows, secondaryScientificRows } from "@/calculation/keypadLayout";
 import { CalculatorKey } from "@/components/CalculatorKey";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
@@ -184,7 +184,11 @@ export default function CalculatorScreen() {
   const insets = useSafeAreaInsets();
   const keySize = portraitKeySize(width,height,insets.top,insets.bottom);
   const compactHeight = landscapeKeyHeight(height,insets.top,insets.bottom);
-  const landscapeSpacing = landscapePanelSpacing(width-insets.left-insets.right,compactHeight);
+  const estimatedViewportWidth=Math.max(0,width-insets.left-insets.right-2*landscapeKeypadInsets.pagePadding);
+  const [landscapeMeasurement,setLandscapeMeasurement]=useState<{windowWidth:number;viewportWidth:number}|null>(null);
+  const viewportWidth=landscapeMeasurement?.windowWidth===width ? landscapeMeasurement.viewportWidth : estimatedViewportWidth;
+  const landscapeWidths=landscapePanelWidths(viewportWidth);
+  const landscapeSpacing=landscapePanelSpacing(viewportWidth,compactHeight);
   const scientificLandscape = scientificMode && width > height;
   const [finalized, setFinalized] = useState<FinalizedCalculation | null>(null);
   const [inputError, setInputError] = useState<string | null>(null);
@@ -642,7 +646,7 @@ export default function CalculatorScreen() {
     <View
       style={[
         styles.scientificGrid,
-        compact ? {gap:landscapeSpacing.scientificGap} : styles.scientificGridPortrait
+        compact ? {width:landscapeWidths.scientific,gap:landscapeSpacing.scientificGap} : styles.scientificGridPortrait
       ]}
     >
       {scientificRows.map((row, rowIndex) => (
@@ -715,7 +719,7 @@ export default function CalculatorScreen() {
   );
 
   const renderStandardGrid = (compact = false) => (
-    <View style={compact ? styles.standardLandscapeGrid : styles.keypad}>
+    <View style={compact ? [styles.standardLandscapeGrid,{width:landscapeWidths.standard}] : styles.keypad}>
       <View style={[styles.utilityRow,compact?{height:compactHeight}:null]}>
         <View style={compact?styles.landscapeMemoryGroup:styles.portraitMemoryGroup}>{renderMemoryRow(compact)}</View>
         <AnimatedPressable
@@ -860,7 +864,15 @@ export default function CalculatorScreen() {
 
         {scientificMode ? (
           scientificLandscape ? (
-            <ScrollView style={styles.basicKeyScroll} contentContainerStyle={styles.landscapeKeyArea} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <ScrollView
+              style={[styles.basicKeyScroll,styles.landscapeViewport]}
+              onLayout={({nativeEvent:{layout}})=>{
+                if(layout.width>0)setLandscapeMeasurement(current=>current?.windowWidth===width&&current.viewportWidth===layout.width?current:{windowWidth:width,viewportWidth:layout.width});
+              }}
+              contentContainerStyle={[styles.landscapeKeyArea,{width:viewportWidth}]}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
               {renderScientificGrid(true)}
               {renderStandardGrid(true)}
             </ScrollView>
@@ -899,7 +911,7 @@ const styles = StyleSheet.create({
     paddingBottom: 4
   },
   pageLandscape: {
-    paddingHorizontal: 8,
+    paddingHorizontal: landscapeKeypadInsets.pagePadding,
     paddingTop: 2,
     paddingBottom: 4
   },
@@ -1006,20 +1018,21 @@ const styles = StyleSheet.create({
     opacity: 0.7,
     marginBottom: 2
   },
+  landscapeViewport: {alignSelf:"stretch",width:"100%"},
   landscapeKeyArea: {
-    flex: 0,
+    flexGrow: 0,
     flexDirection: "row",
     alignItems: "flex-start",
     direction: "ltr",
-    gap: 10,
-    paddingHorizontal: 8,
+    gap: landscapeKeypadInsets.gutter,
+    paddingHorizontal: landscapeKeypadInsets.contentPadding,
     paddingTop: 0,
     paddingBottom: 10
   },
   scientificGrid: {
     direction: "ltr",
-    flexGrow: landscapePanelRatio.scientific,
-    flexBasis: 0,
+    flexGrow: 0,
+    flexShrink: 0,
     minWidth: 0,
     gap: 6,
     justifyContent: "flex-start"
@@ -1041,6 +1054,7 @@ const styles = StyleSheet.create({
   },
   scientificKey: {
     flex: 1,
+    minWidth: 0,
     minHeight: 0,
     height: 34,
     borderWidth: 1,
@@ -1070,8 +1084,8 @@ const styles = StyleSheet.create({
     gap: 8
   },
   standardLandscapeGrid: {
-    flexGrow: landscapePanelRatio.standard,
-    flexBasis: 0,
+    flexGrow: 0,
+    flexShrink: 0,
     minWidth: 0,
     gap: 6,
     justifyContent: "flex-start"
