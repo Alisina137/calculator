@@ -260,3 +260,6 @@ Phase 9 — History 2.0.
 - Six new offline tools: tip/bill split, tax/VAT (inclusive or exclusive), fixed-rate monthly loan/EMI with amortization schedule, monthly-compounded savings with end-of-month contributions, profit/margin/markup, and two-package price-per-unit comparison. Inputs use one consistent unspecified currency and unit basis. These are estimates, not lender quotes, tax rules or investment advice.
 - Tools Hub expanded to eleven tools with Finance filter, search, favorites, recent use and persistent inputs. Existing local-data deletion includes all new tool drafts. New labels are English/Persian, with English fallback for other languages.
 - Financial inputs validate grouping, finite values, rate limits (0–1000%), whole month periods (1–600), positive quantities and zero denominator cases. Ten new regression cases use existing npm test entry point. No dependencies or native settings changed.
+
+## Phase 12.1 — Clear and backspace visual distinction
+- AC/C uses dark red with white bold text; backspace uses light red with a dark red icon in both light and dark themes, including compact scientific landscape. Pressed states retain their red palette. Existing key sizes, positions and actions are unchanged. No new native dependencies or runtime changes. CI and device acceptance pending.

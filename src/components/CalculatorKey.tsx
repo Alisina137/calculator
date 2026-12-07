@@ -74,17 +74,30 @@ export function CalculatorKey({
 
   const accessibilityLabel = tooltipLabel;
 
-  const backgroundColor = emphasized
-    ? colors.primary
-    : colors.key;
-
-  const textColor = emphasized
-    ? "#FFFFFF"
-    : isClear
-      ? colors.danger
-      : operator
+  const backgroundColor = isClear
+    ? colors.clearKey
+    : isDelete
+      ? colors.deleteKey
+      : emphasized
         ? colors.primary
-        : colors.text;
+        : colors.key;
+
+  const textColor = isClear
+    ? colors.clearKeyText
+    : isDelete
+      ? colors.deleteKeyText
+      : emphasized
+        ? "#FFFFFF"
+        : operator
+          ? colors.primary
+          : colors.text;
+  const pressedBackgroundColor = isClear
+    ? colors.clearKeyPressed
+    : isDelete
+      ? colors.deleteKeyPressed
+      : emphasized
+        ? theme === "dark" ? "#789D50" : "#668A3B"
+        : theme === "dark" ? "#1B292F" : "#DCE7ED";
 
   return (
     <AnimatedPressable
@@ -131,15 +144,7 @@ export function CalculatorKey({
         styles.button,
         compact ? styles.compactButton : styles.roundButton,
         {
-          backgroundColor: pressed
-            ? emphasized
-              ? theme === "dark"
-                ? "#789D50"
-                : "#668A3B"
-              : theme === "dark"
-                ? "#1B292F"
-                : "#DCE7ED"
-            : backgroundColor,
+          backgroundColor: pressed ? pressedBackgroundColor : backgroundColor,
           borderWidth: 1,
           borderColor:
             theme === "dark"
@@ -284,7 +289,7 @@ const styles = StyleSheet.create({
     fontWeight: "700"
   },
   clearLabel: {
-    fontWeight: "500"
+    fontWeight: "700"
   },
   deleteIcon: {
     opacity: 0.94
