@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { StyleSheet, Text, Vibration, View } from "react-native";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
 import { SymbolView } from "expo-symbols";
+import { hapticDuration } from "@/preferences/calculatorPreferences";
 import { colorsFor } from "@/theme/colors";
 import { useAppPreferences, type ResolvedTheme } from "@/context/AppPreferencesContext";
 
@@ -25,7 +26,7 @@ export function CalculatorKey({
   theme: ResolvedTheme;
 }) {
   const colors = colorsFor(theme);
-  const { language, hapticsEnabled } = useAppPreferences();
+  const { language, hapticsEnabled, calculatorPreferences } = useAppPreferences();
   const [showTooltip, setShowTooltip] = useState(false);
   const longPressTriggered = useRef(false);
   const isClear = label === "AC" || label === "C";
@@ -34,7 +35,7 @@ export function CalculatorKey({
   const triggerOnPressIn = !tooltipEligible && !onLongPressAction;
 
   const vibrate = (duration = 8) => {
-    if (hapticsEnabled) Vibration.vibrate(duration);
+    if (hapticsEnabled) Vibration.vibrate(hapticDuration(duration, calculatorPreferences.hapticStrength));
   };
 
   const firePress = () => {

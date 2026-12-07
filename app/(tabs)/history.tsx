@@ -8,13 +8,14 @@ import { useCalculator } from "@/context/CalculatorContext";
 import { t } from "@/i18n/translations";
 import { historyCopy } from "@/i18n/historyCopy";
 import { colorsFor } from "@/theme/colors";
+import { formatPreferredResult } from "@/preferences/calculatorPreferences";
 import { displayDigits } from "@/utils/numerals";
 import { rowDirection, textAlignment, textDirection } from "@/i18n/languages";
 import { filterHistory, groupHistory, type HistorySection } from "@/calculation/history";
 import type { HistoryEntry } from "@/calculation/types";
 
 export default function HistoryScreen() {
-  const { language, numeralStyle, resolvedTheme } = useAppPreferences();
+  const { language, numeralStyle, resolvedTheme, calculatorPreferences } = useAppPreferences();
   const { history, reuseResult, reuseExpression, deleteHistory, clearHistory,
     togglePin, canUndoDelete, undoDelete, dismissUndo, hydrated } = useCalculator();
   const [query, setQuery] = useState("");
@@ -68,7 +69,7 @@ export default function HistoryScreen() {
       <AnimatedPressable accessibilityRole="button" accessibilityLabel={t(language, "reuseResult") + ": " + format(item.result)}
         onPress={() => reuse(item, false)} style={styles.calculation}>
         <Text style={[styles.expression, { color: colors.text }]}>{format(item.expression)}</Text>
-        <Text style={[styles.result, { color: colors.text }]}>= {format(item.result)}</Text>
+        <Text style={[styles.result, { color: colors.text }]}>= {format(formatPreferredResult(item.result, calculatorPreferences))}</Text>
       </AnimatedPressable>
       <View style={[styles.actions, { flexDirection: row }]}>
         {action(t(language, "reuseExpression"), () => reuse(item, true))}

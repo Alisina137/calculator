@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useColorScheme } from "react-native";
+import { calculatorDefaults, normalizeCalculatorPreferences, type CalculatorPreferences } from "@/preferences/calculatorPreferences";
 import { supportedLanguages, type AppLanguage } from "@/i18n/languages";
 import {
   defaultNumeralStyleForLanguage,
@@ -22,9 +23,14 @@ type PersistedPreferences = {
   themePreference: ThemePreference;
   hapticsEnabled: boolean;
   toolGuidance: Record<ToolGuidanceId, boolean>;
+  calculatorPreferences: CalculatorPreferences;
 };
 
 type PreferencesContextValue = PersistedPreferences & {
+  preferencesHydrated: boolean;
+  setCalculatorPreferences: (patch: Partial<CalculatorPreferences>) => void;
+  resetCalculatorPreferences: () => void;
+  resetAllSettings: () => void;
   setLanguage: (value: AppLanguage) => void;
   setNumeralStyle: (value: NumeralStyle) => void;
   setThemePreference: (value: ThemePreference) => void;
@@ -49,6 +55,7 @@ export function AppPreferencesProvider({ children }: { children: React.ReactNode
     date: false
   });
   const [hydrated, setHydrated] = useState(false);
+  const [calculatorPreferences, setCalculatorPreferencesState] = useState(calculatorDefaults);
 
   useEffect(() => {
     let active = true;
@@ -58,6 +65,7 @@ export function AppPreferencesProvider({ children }: { children: React.ReactNode
         if (!active || !saved) return;
         const parsed = JSON.parse(saved) as Partial<PersistedPreferences>;
 
+        setCalculatorPreferencesState(normalizeCalculatorPreferences(parsed.calculatorPreferences));
         const savedLanguage = parsed.language as string | undefined;
         if (savedLanguage === "dari" || savedLanguage === "persian") {
           setLanguageState("fa");
@@ -106,11 +114,12 @@ export function AppPreferencesProvider({ children }: { children: React.ReactNode
       numeralStyle,
       themePreference,
       hapticsEnabled,
-      toolGuidance
+      toolGuidance,
+      calculatorPreferences
     };
 
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(payload)).catch(() => undefined);
-  }, [language, numeralStyle, themePreference, hapticsEnabled, toolGuidance, hydrated]);
+  }, [language, numeralStyle, themePreference, hapticsEnabled, toolGuidance, calculatorPreferences, hydrated]);
 
   const resolvedTheme: ResolvedTheme =
     themePreference === "system"
@@ -128,6 +137,11 @@ export function AppPreferencesProvider({ children }: { children: React.ReactNode
     () => ({
       language,
       setLanguage,
+      preferencesHydrated: hydrated,
+      calculatorPreferences,
+      setCalculatorPreferences: (patch: Partial<CalculatorPreferences>) => setCalculatorPreferencesState(current => normalizeCalculatorPreferences({ ...current, ...patch })),
+      resetCalculatorPreferences: () => { setCalculatorPreferencesState(calculatorDefaults); setHapticsEnabled(true); },
+      resetAllSettings: () => { setLanguage("en"); setThemePreference("system"); setHapticsEnabled(true); setCalculatorPreferencesState(calculatorDefaults); setToolGuidance({ percentage: false, discount: false, unit: false, age: false, date: false }); },
       numeralStyle,
       setNumeralStyle,
       themePreference,
@@ -139,7 +153,7 @@ export function AppPreferencesProvider({ children }: { children: React.ReactNode
       setToolGuidanceEnabled: (tool: ToolGuidanceId, enabled: boolean) =>
         setToolGuidance((current) => ({ ...current, [tool]: enabled }))
     }),
-    [language, numeralStyle, themePreference, resolvedTheme, hapticsEnabled, toolGuidance]
+    [language, numeralStyle, themePreference, resolvedTheme, hapticsEnabled, toolGuidance, calculatorPreferences, hydrated]
   );
 
   return <AppPreferencesContext.Provider value={value}>{children}</AppPreferencesContext.Provider>;

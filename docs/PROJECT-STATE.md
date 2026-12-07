@@ -245,3 +245,8 @@ Phase 9 — History 2.0.
 - Landscape scientific and numeric panels use five equal 34-point rows with 6-point vertical gaps and equal 34-point utility-row space.
 - Scientific-to-simple control is in the utility row above division; memory controls remain available. Both layers retain their functions, with Random additionally accessible in the primary layer and Absolute accessible in the secondary layer.
 - Simple-mode header toggle and portrait fallback remain accessible. No native dependency or runtime policy change. Physical-device layout verification remains pending.
+
+## Phase 10 — Settings & Personalization 2.0 (verification pending)
+- Persistent validated number-format, startup calculator/angle, calendar and haptic-duration preferences. Original editable expressions, stored history and parser values remain canonical. Existing preferences key retained.
+- Settings organized into Calculator, Number format, Appearance, Language, Data & history, Updates, About & privacy. Reset actions preserve history and current expression. Update information and Render health check use existing dependencies.
+- Added formatting/migration tests without changing package scripts or native configuration. New controls have Persian and English copy; remaining languages use existing localized labels and English fallback for newly introduced text.

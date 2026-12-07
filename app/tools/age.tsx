@@ -50,10 +50,10 @@ function formatDateInput(nextValue: string, previousValue: string): string {
 }
 
 export default function AgeToolScreen() {
-  const { language, numeralStyle, resolvedTheme } = useAppPreferences();
+  const { language, numeralStyle, resolvedTheme, calculatorPreferences } = useAppPreferences();
   const copy = toolCopy(language);
   const preferredCalendar: CalendarType =
-    numeralStyle === "latin" ? "gregorian" : "jalali";
+    calculatorPreferences.defaultCalendar === "auto" ? (numeralStyle === "latin" ? "gregorian" : "jalali") : calculatorPreferences.defaultCalendar;
   const [calendar, setCalendar] = useState<CalendarType>(preferredCalendar);
   const [birth, setBirth] = useState("");
   const [calculationDate, setCalculationDate] = useState(

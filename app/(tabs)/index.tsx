@@ -46,6 +46,7 @@ import type { FinalizedCalculation } from "@/calculation/types";
 import { useAppPreferences } from "@/context/AppPreferencesContext";
 import { useCalculator } from "@/context/CalculatorContext";
 import { t } from "@/i18n/translations";
+import { formatPreferredResult, hapticDuration } from "@/preferences/calculatorPreferences";
 import { colorsFor } from "@/theme/colors";
 import { displayDigits, normalizeDigits } from "@/utils/numerals";
 
@@ -199,7 +200,7 @@ function ScientificModeIcon({
 const memoryKeys = ["MC", "MR", "M+", "M−", "ANS"] as const;
 
 export default function CalculatorScreen() {
-  const { language, numeralStyle, resolvedTheme, hapticsEnabled } = useAppPreferences();
+  const { language, numeralStyle, resolvedTheme, hapticsEnabled, calculatorPreferences } = useAppPreferences();
   const {
     expression,
     setExpression,
@@ -258,7 +259,7 @@ export default function CalculatorScreen() {
   }, [expression, angleUnit]);
 
   const vibrate = (duration = 8) => {
-    if (hapticsEnabled) Vibration.vibrate(duration);
+    if (hapticsEnabled) Vibration.vibrate(hapticDuration(duration, calculatorPreferences.hapticStrength));
   };
 
   const setEditingExpression = (
@@ -621,9 +622,9 @@ export default function CalculatorScreen() {
   const displayPreview = inputError
     ? inputError
     : finalized
-      ? displayDigits(finalized.result, numeralStyle)
+      ? displayDigits(formatPreferredResult(finalized.result, calculatorPreferences), numeralStyle)
       : preview
-        ? displayDigits(preview, numeralStyle)
+        ? displayDigits(formatPreferredResult(preview, calculatorPreferences), numeralStyle)
         : "";
 
   const clearLabel = expression || finalized || inputError ? "C" : "AC";

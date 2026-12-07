@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useAppPreferences } from "./AppPreferencesContext";
 import type { AngleUnit, HistoryEntry } from "@/calculation/types";
 import { addHistoryEntry, restoreHistory, toggleHistoryPin, restoreDeletedEntry } from "@/calculation/history";
 
@@ -44,6 +45,8 @@ function parseStoredNumber(value: string | null) {
 }
 
 export function CalculatorProvider({ children }: { children: React.ReactNode }) {
+  const { calculatorPreferences, preferencesHydrated } = useAppPreferences();
+  const [startupApplied, setStartupApplied] = useState(false);
   const [expression, setExpression] = useState("");
   const [reuseRevision, setReuseRevision] = useState(0);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
@@ -109,19 +112,26 @@ export function CalculatorProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   useEffect(() => {
+    if (!hydrated || !preferencesHydrated || startupApplied) return;
+    if (calculatorPreferences.defaultMode !== "remember") setScientificMode(calculatorPreferences.defaultMode === "scientific");
+    if (calculatorPreferences.defaultAngle !== "remember") setAngleUnit(calculatorPreferences.defaultAngle);
+    setStartupApplied(true);
+  }, [hydrated, preferencesHydrated, startupApplied, calculatorPreferences]);
+
+  useEffect(() => {
     if (!hydrated) return;
     AsyncStorage.setItem(DRAFT_KEY, expression).catch(() => undefined);
   }, [expression, hydrated]);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!startupApplied) return;
     AsyncStorage.setItem(SCIENTIFIC_KEY, String(scientificMode)).catch(() => undefined);
-  }, [scientificMode, hydrated]);
+  }, [scientificMode, startupApplied]);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!startupApplied) return;
     AsyncStorage.setItem(ANGLE_KEY, angleUnit).catch(() => undefined);
-  }, [angleUnit, hydrated]);
+  }, [angleUnit, startupApplied]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -214,9 +224,9 @@ export function CalculatorProvider({ children }: { children: React.ReactNode }) 
       setMemoryValue,
       lastAnswer,
       setLastAnswer,
-      hydrated
+      hydrated: hydrated && startupApplied
     }),
-    [expression, history, scientificMode, angleUnit, memoryValue, lastAnswer, hydrated, canUndoDelete, reuseRevision]
+    [expression, history, scientificMode, angleUnit, memoryValue, lastAnswer, hydrated, startupApplied, canUndoDelete, reuseRevision]
   );
 
   return <CalculatorContext.Provider value={value}>{children}</CalculatorContext.Provider>;

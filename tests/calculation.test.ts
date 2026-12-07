@@ -4,6 +4,7 @@ import test from "node:test";
 // Register calculator input regressions from this entry point, rather than changing npm scripts.
 import "./calculatorInput.test";
 import "./history.test";
+import "./preferences.test";
 import { evaluateExpression } from "../src/calculation/calculatorEngine";
 
 function expectValue(expression: string, expected: number, angle: "DEG" | "RAD" = "DEG") {
