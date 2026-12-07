@@ -32,6 +32,8 @@ const en = {
   profitDesc: "Compare cost and selling price",
   unitPrice: "Price per unit",
   unitPriceDesc: "Compare two packages on the same unit basis",
+  currency: "Currency converter",
+  currencyDesc: "Daily reference rates and offline estimates",
   historyEmptyTitle: "No calculations saved yet",
   historyEmptyBody: "Finished calculations will appear here.",
   reuseResult: "Use result",
@@ -64,6 +66,7 @@ type TranslationOverrides = Partial<Record<TranslationKey, string>>;
 const overrides: Record<AppLanguage, TranslationOverrides> = {
   en: {},
   fa: {
+    currency: "تبدیل ارز", currencyDesc: "نرخ‌های مرجع روزانه و برآورد آفلاین",
     tip: "تقسیم صورت‌حساب و انعام", tipDesc: "محاسبه انعام و سهم هر نفر",
     tax: "مالیات و ارزش افزوده", taxDesc: "افزودن مالیات یا استخراج از قیمت نهایی",
     loan: "وام و اقساط", loanDesc: "قسط ماهانه، سود و جدول بازپرداخت",

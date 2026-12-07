@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { normalizeRates, readCachedRates, crossRate, convertCurrency, rateIsStale } from "../src/tools/currencyRates";
+import { normalizeWorkspace } from "../src/tools/toolsWorkspace";
+const now=Date.parse("2026-12-07T12:00:00Z");
+const fixture={base:"USD",date:"2026-12-06",source:"fawazahmed0/exchange-api",rates:{USD:1,AFN:70,EUR:0.9,PKR:280,GBP:-1,UNKNOWN:3},fetchedAt:"2026-12-07T10:00:00Z"};
+test("currency snapshot validates date and rates",()=>{const s=normalizeRates(fixture,now)!;assert.equal(s.rates.AFN,70);assert.equal(s.rates.GBP,undefined);assert.equal(Object.keys(s.rates).length,4);assert.equal(normalizeRates({...fixture,date:"2026-11-20"},now),null);assert.equal(normalizeRates({...fixture,rates:{USD:2,AFN:70}},now),null);assert.equal(normalizeRates({...fixture,date:"2026-02-30"},now),null);});
+test("currency cross rates and same-currency conversion",()=>{const s=normalizeRates(fixture,now);assert.equal(crossRate(s,"USD","AFN"),70);assert.equal(crossRate(s,"AFN","PKR"),4);assert.equal(crossRate(s,"GBP","AFN"),null);assert.equal(crossRate(null,"AFN","AFN"),1);assert.equal(convertCurrency(10,4),40);});
+test("currency cache expiry and overflow",()=>{const s=readCachedRates(JSON.stringify(fixture),now)!;assert.equal(rateIsStale(s,now),false);assert.equal(rateIsStale(s,now+2*86400000),true);assert.equal(readCachedRates("bad",now),null);assert.equal(readCachedRates(JSON.stringify(fixture),now+8*86400000),null);assert.equal(convertCurrency(-1,2),null);assert.equal(convertCurrency(Number.MAX_VALUE,2),null);});
+test("currency snapshot and pair remain local workspace data",()=>{const snapshot=JSON.stringify(fixture);const w=normalizeWorkspace({drafts:{"currency.snapshot":snapshot,"currency.from":"AFN"},favorites:["currency"]});assert.equal(w.drafts["currency.snapshot"],snapshot);assert.equal(w.drafts["currency.from"],"AFN");assert.deepEqual(w.favorites,["currency"]);});

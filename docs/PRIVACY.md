@@ -1,10 +1,10 @@
 # Privacy Policy — حساب فارسی / حساب دری
 
-Last updated: 2026-09-22
+Last updated: 2026-12-07
 
 ## Summary
 
-The MVP is designed as an offline-first calculator. It does not require an account, backend service, advertising SDK, payment system, or cloud synchronization.
+The MVP is designed as an offline-first calculator. It does not require an account, advertising SDK, payment system, or cloud synchronization. Core calculations do not require a backend connection.
 
 ## Personal information
 
@@ -27,6 +27,8 @@ This information is stored locally on the user's device.
 ## Network use
 
 Primary calculator functionality does not require network access. Percentage, discount, scientific calculations, unit conversion, age calculations, date calculations, settings, and history are designed to work offline.
+
+The optional currency converter requests a public USD-based rate snapshot from the calculator Render service. The service retrieves daily reference data from the exchange-api project (jsDelivr or its mirror). The request contains no entered amounts or selected currencies. Ordinary network metadata, such as IP address, may be processed by hosting services. The last valid snapshot is cached locally and can be removed using Clear saved tool data. Rates older than seven days are not used.
 
 ## Calculation contents
 
@@ -51,4 +53,4 @@ Calculation history can be cleared from the History screen or Settings. The appl
 
 ## Future changes
 
-If future versions introduce cloud sync, analytics, currency-rate services, accounts, payments, or other network services, this policy must be updated before those capabilities are released.
+If future versions introduce cloud sync, analytics, additional network services, accounts, payments, or other network services, this policy must be updated before those capabilities are released.

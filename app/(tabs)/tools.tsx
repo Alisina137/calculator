@@ -22,7 +22,8 @@ const tools = [
   {id:"loan",group:"finance",icon:{ios:"calendar",android:"calendar_month",web:"calendar_month"},title:"loan",desc:"loanDesc",href:"/tools/loan"},
   {id:"savings",group:"finance",icon:{ios:"percent",android:"percent",web:"percent"},title:"savings",desc:"savingsDesc",href:"/tools/savings"},
   {id:"profit",group:"finance",icon:{ios:"tag",android:"sell",web:"sell"},title:"profit",desc:"profitDesc",href:"/tools/profit"},
-  {id:"unitPrice",group:"everyday",icon:{ios:"arrow.left.arrow.right",android:"swap_horiz",web:"swap_horiz"},title:"unitPrice",desc:"unitPriceDesc",href:"/tools/unit-price"}
+  {id:"unitPrice",group:"everyday",icon:{ios:"arrow.left.arrow.right",android:"swap_horiz",web:"swap_horiz"},title:"unitPrice",desc:"unitPriceDesc",href:"/tools/unit-price"},
+  {id:"currency",group:"conversion",icon:{ios:"arrow.left.arrow.right",android:"swap_horiz",web:"swap_horiz"},title:"currency",desc:"currencyDesc",href:"/tools/currency"}
 ] as const;
 type Filter="all"|"favorites"|"everyday"|"conversion"|"dates"|"finance";
 export default function ToolsScreen(){

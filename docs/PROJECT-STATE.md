@@ -267,3 +267,8 @@ Phase 9 — History 2.0.
 ## Phase 12.2 — Compact settings and key colors
 - Shared modal-backed dropdown selector replaces expanded single-choice option rows for startup mode, angle, calendar, vibration duration, decimal display, decimal precision (0–14), notation, appearance, numeral system and language. Existing switches and action buttons retained; selections remain persisted. Selected option indicated with a checkmark; modal can be closed via cancel or Android back. Reduced group padding while keeping 48dp selection targets.
 - AC/C red lightened (#B91C1C light, #DC2626 dark); backspace background changed to neutral light gray (#E5E7EB) with dark gray icon (#374151). Pressed states coordinated. Applies to portrait and landscape. No native changes. Verification and device acceptance pending.
+
+## Phase 13 — Currency Converter + Render Integration (verification pending)
+- Daily USD reference snapshots from fawazahmed0/exchange-api (jsDelivr and mirror), fixed upstream URLs, cached server responses, timeouts, retry cooldown, request coalescing and validated stale fallback. GET /api/rates returns public rates, date, source and fetch time. No provider API key. Rates are indicative, not market quotes.
+- Searchable selectors, swap, refresh, cached rates, manual override, dates, attribution and persisted inputs. Seven-day maximum age; older than two days explicitly stale. Amounts and pairs never sent to backend. Existing clear saved tool data removes cache.
+- 28 currency codes including AFN, USD, EUR, PKR, IRR; availability depends on upstream. No fabricated rates. Four client and three backend test cases. Public Render deployment and device acceptance pending.

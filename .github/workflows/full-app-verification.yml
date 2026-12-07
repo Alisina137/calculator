@@ -44,6 +44,7 @@ jobs:
 
       - name: Verify Render API module
         run: |
+          node --test backend/currency-rates.test.mjs
           node backend/server.mjs &
           SERVER_PID=$!
           sleep 2

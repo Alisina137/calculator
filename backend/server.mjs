@@ -1,5 +1,7 @@
 import http from "node:http";
 import { readFile } from "node:fs/promises";
+import { createRateService } from "./currency-rates.mjs";
+const getRates = createRateService();
 
 const PORT = Number(process.env.PORT || 10000);
 const HOST = "0.0.0.0";
@@ -45,6 +47,11 @@ const server = http.createServer(async (req, res) => {
     });
   }
 
+  if (req.method === "GET" && url.pathname === "/api/rates") {
+    try { const rates = await getRates(); return rates ? sendJson(res, 200, rates) : sendJson(res, 503, { error: "Rates temporarily unavailable" }); }
+    catch { return sendJson(res, 503, { error: "Rates temporarily unavailable" }); }
+  }
+
   if (req.method === "GET" && url.pathname === "/privacy") {
     try {
       const html = await readFile(privacyUrl, "utf8");
@@ -58,7 +65,7 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, {
       service: SERVICE_NAME,
       status: "online",
-      endpoints: ["/health", "/api/version", "/privacy"],
+      endpoints: ["/health", "/api/version", "/privacy", "/api/rates"],
     });
   }
 
