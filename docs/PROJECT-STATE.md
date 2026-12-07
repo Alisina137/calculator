@@ -277,3 +277,5 @@ Phase 9 — History 2.0.
 - Stronger muted text and accessible accent/solid-action tokens, retaining prior red clear and gray backspace palette. Shared tool headers, 48dp controls, visible focus, result/error announcements and safe back navigation. Localized shared Back/Result labels for all 20 current languages.
 - System reduced-motion preference supported by shared press animations, bottom navigation and stack transitions. Responsive portrait key sizing and scroll fallback, same aligned landscape rows and mode switch. No calculation engine or native dependencies changed.
 - Added four contrast, responsive sizing and localization regression tests. Device checks for TalkBack, font scale, orientation and motion remain required; no blanket accessibility certification claimed.
+
+- Extended selected-state contrast, accessible modal semantics and compact controls across Settings, History, Tools, currency/unit selectors and date picker. Reduced-motion preference also controls selector modal transitions and unit swap animation. Scientific keypad scroll fallback keeps both panels together on short landscape screens.

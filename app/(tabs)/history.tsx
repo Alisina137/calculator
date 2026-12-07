@@ -56,7 +56,7 @@ export default function HistoryScreen() {
       style={({ pressed }) => [styles.action, options.small && styles.smallAction,
         { borderColor: options.selected || pressed ? colors.primary : colors.border,
           backgroundColor: options.selected || pressed ? colors.primarySoft : colors.surface }]}>
-      <Text style={[styles.actionText, { color: options.danger ? colors.danger : options.selected ? colors.text : colors.text, writingDirection: direction }]}>{label}</Text>
+      <Text style={[styles.actionText, { color: options.danger ? colors.danger : options.selected ? colors.accentText : colors.text, writingDirection: direction }]}>{label}</Text>
     </AnimatedPressable>
   );
 
@@ -84,7 +84,7 @@ export default function HistoryScreen() {
     <SafeAreaView edges={["top", "left", "right"]} style={[styles.safe, { backgroundColor: colors.background }]}>
       <View style={styles.page}>
         <View style={[styles.header, { flexDirection: row }]}>
-          <Text style={[styles.title, textStyle, { color: colors.text }]}>{t(language, "history")}</Text>
+          <Text accessibilityRole="header" style={[styles.title, textStyle, { color: colors.text }]}>{t(language, "history")}</Text>
           {hydrated && history.length > 0 ? action(t(language, "clearAll"), confirmClear, { danger: true, small: true }) : null}
         </View>
         {hydrated && history.length > 0 ? (
@@ -114,7 +114,7 @@ export default function HistoryScreen() {
         )}
         <SectionList<HistoryEntry, HistorySection>
           sections={sections} keyExtractor={item => item.id} renderItem={renderEntry}
-          renderSectionHeader={({ section }) => <Text style={[styles.sectionTitle, textStyle, { color: colors.text, backgroundColor: colors.background }]}>{copy[section.key]}</Text>}
+          renderSectionHeader={({ section }) => <Text accessibilityRole="header" style={[styles.sectionTitle, textStyle, { color: colors.text, backgroundColor: colors.background }]}>{copy[section.key]}</Text>}
           stickySectionHeadersEnabled={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
           initialNumToRender={8} maxToRenderPerBatch={8} windowSize={7}
           contentContainerStyle={styles.list}
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   expression: { fontSize: 16, textAlign: "left", writingDirection: "ltr" },
   result: { fontSize: 25, fontWeight: "800", textAlign: "left", writingDirection: "ltr" },
   actions: { flexWrap: "wrap", gap: 6 },
-  action: { flexGrow: 1, flexBasis: "44%", minHeight: 44, borderWidth: 1, borderRadius: 11,
+  action: { flexGrow: 1, flexBasis: "44%", minHeight: 48, borderWidth: 1, borderRadius: 11,
     justifyContent: "center", alignItems: "center", paddingHorizontal: 7, paddingVertical: 6 },
   smallAction: { flexBasis: "auto", flexGrow: 0, flexShrink: 1, minHeight: 44 },
   actionText: { fontSize: 12, fontWeight: "700", textAlign: "center" },

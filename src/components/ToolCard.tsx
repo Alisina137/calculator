@@ -29,6 +29,7 @@ export function ToolCard({
     <AnimatedPressable
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={title}
+      accessibilityHint={subtitle}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
@@ -44,7 +45,7 @@ export function ToolCard({
         <SymbolView
           name={icon}
           size={25}
-          tintColor={colors.primary}
+          tintColor={colors.accentText}
         />
       </View>
       <View style={styles.text}>
@@ -79,7 +80,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center"
   },
-  text: { flex: 1 },
+  text: { flex: 1, minWidth: 0 },
   title: { fontSize: 17, fontWeight: "800", textAlign: "right", writingDirection: "rtl" },
   subtitle: { marginTop: 4, fontSize: 14, lineHeight: 20, textAlign: "right", writingDirection: "rtl" },
   chevron: { fontSize: 30, fontWeight: "300" }

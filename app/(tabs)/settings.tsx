@@ -1,3 +1,4 @@
+import { useReducedMotion } from "@/context/MotionContext";
 import { Alert, Linking, Modal, ScrollView, StyleSheet, Switch, Text, View, Vibration } from "react-native";
 import Constants from "expo-constants";
 import * as Updates from "expo-updates";
@@ -99,7 +100,7 @@ export default function SettingsScreen() {
     <SafeAreaView edges={["top", "left", "right"]} style={[styles.safe, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={[styles.header, { flexDirection: row }]}>
-          <Text style={[styles.title, { color: colors.text, textAlign: align, writingDirection: direction }]}>{t(prefs.language, "settings")}</Text>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.text, textAlign: align, writingDirection: direction }]}>{t(prefs.language, "settings")}</Text>
         </View>
 
         <SettingGroup title={t(prefs.language, "calculator")} {...common}>
@@ -189,7 +190,7 @@ function SettingGroup({ title, theme, language, children }: { title: string; the
   const direction = textDirection(language);
   return (
     <View style={[styles.group, { backgroundColor: colors.surface }]}>
-      <Text style={[styles.groupTitle, { color: colors.text, textAlign: align, writingDirection: direction }]}>{title}</Text>
+      <Text accessibilityRole="header" style={[styles.groupTitle, { color: colors.text, textAlign: align, writingDirection: direction }]}>{title}</Text>
       <View style={styles.groupBody}>{children}</View>
     </View>
   );
@@ -221,6 +222,7 @@ function SettingSelect<T extends string>({
   optionDirection?: (id:T) => "rtl" | "ltr";
 }) {
   const [open,setOpen]=useState(false);
+  const reduced=useReducedMotion();
   const colors=colorsFor(theme);
   const direction=textDirection(language);
   const row=rowDirection(language);
@@ -237,7 +239,7 @@ function SettingSelect<T extends string>({
       <Text style={[styles.languageSelectText,{color:colors.text,textAlign:align,writingDirection:optionDirection?.(value)??direction}]}>{selectedLabel}</Text>
       <Text style={[styles.languageChevron,{color:colors.muted}]}>⌄</Text>
     </AnimatedPressable>
-    <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
+    <Modal visible={open} transparent animationType={reduced?"none":"fade"} onRequestClose={close}>
       <View style={styles.languageOverlay}>
         <View accessibilityViewIsModal style={[styles.languageModal,{backgroundColor:colors.surface,borderColor:colors.border}]}>
           <View style={[styles.languageModalHeader,{flexDirection:row}]}>
@@ -252,7 +254,7 @@ function SettingSelect<T extends string>({
               return <AnimatedPressable key={id} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected}}
                 onPress={()=>{onChange(id);close();}}
                 style={({pressed})=>[styles.languageOption,{flexDirection:row,backgroundColor:selected||pressed?colors.primarySoft:colors.background,borderColor:selected||pressed?colors.primary:colors.border}]}>
-                <Text style={[styles.languageOptionText,{color:selected?colors.primary:colors.text,textAlign:align,writingDirection:optionDirection?.(id)??direction}]}>{label}</Text>
+                <Text style={[styles.languageOptionText,{color:selected?colors.accentText:colors.text,textAlign:align,writingDirection:optionDirection?.(id)??direction}]}>{label}</Text>
                 {selected&&<Text style={[styles.languageCheck,{color:colors.primary}]}>✓</Text>}
               </AnimatedPressable>;
             })}

@@ -125,7 +125,7 @@ export function CalendarDatePicker({
           }
         ]}
       >
-        <Text style={[styles.triggerText, { color: colors.primary, writingDirection: direction }]}>
+        <Text style={[styles.triggerText, { color: colors.accentText, writingDirection: direction }]}>
           {copy.choose}
         </Text>
         <Text style={[styles.calendarIcon, { color: colors.primary }]}>▣</Text>
@@ -192,7 +192,7 @@ export function CalendarDatePicker({
                     <Text
                       style={[
                         styles.summaryLabel,
-                        { color: active ? colors.primary : colors.muted }
+                        { color: active ? colors.accentText : colors.muted }
                       ]}
                     >
                       {labelText}
@@ -200,7 +200,7 @@ export function CalendarDatePicker({
                     <Text
                       style={[
                         styles.summaryValue,
-                        { color: active ? colors.primary : colors.text }
+                        { color: active ? colors.accentText : colors.text }
                       ]}
                     >
                       {displayDigits(String(valueText), numeralStyle)}

@@ -660,7 +660,7 @@ export default function CalculatorScreen() {
               style={[
                 styles.memoryKeyText,
                 compact ? styles.memoryKeyTextCompact : null,
-                { color: colors.primary }
+                { color: colors.accentText }
               ]}
             >
               {key}
@@ -933,7 +933,7 @@ export default function CalculatorScreen() {
         {memoryValue != null ? (
           <Text
             accessibilityLabel={language === "fa" ? "حافظه فعال" : "Memory active"}
-            style={[styles.memoryIndicator, { color: colors.primary }]}
+            style={[styles.memoryIndicator, { color: colors.accentText }]}
           >
             M
           </Text>
@@ -948,10 +948,10 @@ export default function CalculatorScreen() {
 
         {scientificMode ? (
           scientificLandscape ? (
-            <View style={styles.landscapeKeyArea}>
+            <ScrollView style={styles.basicKeyScroll} contentContainerStyle={styles.landscapeKeyArea} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               {renderScientificGrid(true)}
               {renderStandardGrid(true)}
-            </View>
+            </ScrollView>
           ) : (
             <ScrollView
               style={styles.scientificPortraitScroll}

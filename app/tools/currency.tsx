@@ -1,3 +1,4 @@
+import { useReducedMotion } from "@/context/MotionContext";
 import {useEffect,useRef,useState} from "react";
 import {Linking,Modal,ScrollView,StyleSheet,Text,TextInput,View} from "react-native";
 import {AnimatedPressable} from "@/components/AnimatedPressable";
@@ -17,6 +18,7 @@ const names:Partial<Record<CurrencyCode,readonly [string,string]>>={
 };
 export default function CurrencyScreen(){
  const {language,resolvedTheme,numeralStyle}=useAppPreferences();
+ const reduced=useReducedMotion();
  const {state,hydrated,setDrafts}=useToolsWorkspace();
  const [from]=useToolDraft<CurrencyCode>("currency.from","USD",currencyCodes);
  const [to]=useToolDraft<CurrencyCode>("currency.to","AFN",currencyCodes);
@@ -61,7 +63,7 @@ export default function CurrencyScreen(){
  };
  const swap=()=>{setDrafts({"currency.from":to,"currency.to":from,"currency.manual":""});};
  const button=(title:string,fn:()=>void,disabled=false)=><AnimatedPressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{disabled}} disabled={disabled} onPress={fn} style={[styles.button,{borderColor:colors.border,backgroundColor:colors.background,opacity:disabled?0.5:1}]}><Text style={{color:colors.text,fontWeight:"700",writingDirection:direction,textAlign:"center"}}>{title}</Text></AnimatedPressable>;
- const pickerButton=(field:"from"|"to",code:CurrencyCode)=><View style={{gap:5}}><Text style={[styles.label,{color:colors.text,textAlign:align}]}>{field==="from"?label("From","از"):label("To","به")}</Text><AnimatedPressable accessibilityRole="button" accessibilityLabel={name(code)} onPress={()=>{setPicker(field);setQuery("");}} style={[styles.button,{flexDirection:row,justifyContent:"space-between",borderColor:colors.border,backgroundColor:colors.background}]}><Text style={{color:colors.text,flex:1,writingDirection:direction}}>{name(code)}</Text><Text style={{color:colors.text}}>⌄</Text></AnimatedPressable></View>;
+ const pickerButton=(field:"from"|"to",code:CurrencyCode)=><View style={{gap:5}}><Text style={[styles.label,{color:colors.text,textAlign:align}]}>{field==="from"?label("From","از"):label("To","به")}</Text><AnimatedPressable accessibilityRole="button" accessibilityLabel={(field==="from"?label("From","از"):label("To","به"))+": "+name(code)} accessibilityState={{expanded:picker===field}} onPress={()=>{setPicker(field);setQuery("");}} style={[styles.button,{flexDirection:row,justifyContent:"space-between",borderColor:colors.border,backgroundColor:colors.background}]}><Text style={{color:colors.text,flex:1,writingDirection:direction}}>{name(code)}</Text><Text style={{color:colors.text}}>⌄</Text></AnimatedPressable></View>;
  const stale=snapshot&&rateIsStale(snapshot,now);
  return <ToolScreen title={t(language,"currency")} theme={resolvedTheme}>
   <ToolSection theme={resolvedTheme}>
@@ -81,8 +83,8 @@ export default function CurrencyScreen(){
    <Text style={[styles.note,{color:colors.text,textAlign:align,writingDirection:direction}]}>{label("Daily reference estimates, not live bank or cash-market prices. Fees and spreads are not included. Saved rates expire after seven days. Manual rates are entered by you. IRR is Iranian rial, not toman (1 toman = 10 rial).","نرخ مرجع روزانه است، نه نرخ زنده بانک یا بازار نقدی. هزینه و اختلاف خرید و فروش لحاظ نشده است. نرخ ذخیره‌شده پس از هفت روز منقضی می‌شود. نرخ دستی توسط شما وارد می‌شود. IRR ریال ایران است، نه تومان (۱ تومان = ۱۰ ریال).")}</Text>
    {button(label("Source: exchange-api","منبع: exchange-api"),()=>void Linking.openURL("https://github.com/fawazahmed0/exchange-api").catch(()=>undefined))}
   </ToolSection>
-  <Modal transparent visible={picker!==null} animationType="fade" onRequestClose={()=>setPicker(null)}>
-   <View style={styles.overlay}><View style={[styles.modal,{backgroundColor:colors.surface,borderColor:colors.border}]}>
+  <Modal transparent visible={picker!==null} animationType={reduced?"none":"fade"} onRequestClose={()=>setPicker(null)}>
+   <View style={styles.overlay}><View accessibilityViewIsModal style={[styles.modal,{backgroundColor:colors.surface,borderColor:colors.border}]}>
     <View style={[styles.header,{flexDirection:row}]}><Text style={[styles.label,{color:colors.text,flex:1}]}>{label("Choose currency","انتخاب ارز")}</Text>{button("×",()=>setPicker(null))}</View>
     <TextInput value={query} onChangeText={setQuery} placeholder={label("Search currency or code","جستجوی ارز یا کد")} placeholderTextColor={colors.muted} accessibilityLabel={label("Search currency","جستجوی ارز")} style={[styles.search,{color:colors.text,borderColor:colors.border,textAlign:align}]}/>
     <ScrollView keyboardShouldPersistTaps="handled" style={{flexShrink:1}} contentContainerStyle={{gap:6}}>

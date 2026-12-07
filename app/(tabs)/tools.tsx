@@ -41,7 +41,7 @@ export default function ToolsScreen(){
   const visible=tools.filter(tool=>(filter==="all"||filter==="favorites"&&state.favorites.includes(tool.id)||filter===tool.group)&&(!needle||[t(language,tool.title),t(language,tool.desc),t("en",tool.title),t("en",tool.desc)].some(text=>text.toLowerCase().includes(needle))));
   return <SafeAreaView edges={["top","left","right"]} style={[styles.safe,{backgroundColor:colors.background}]}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
-      <Text style={[styles.title,{color:colors.text,textAlign:align,writingDirection:direction}]}>{t(language,"tools")}</Text>
+      <Text accessibilityRole="header" style={[styles.title,{color:colors.text,textAlign:align,writingDirection:direction}]}>{t(language,"tools")}</Text>
       <TextInput accessibilityLabel={label("Search tools","جستجوی ابزارها")} placeholder={label("Search tools","جستجوی ابزارها")} placeholderTextColor={colors.muted}
         value={query} onChangeText={setQuery} style={[styles.search,{color:colors.text,backgroundColor:colors.surface,borderColor:colors.border,textAlign:align,writingDirection:direction}]}/>
       <View style={[styles.filters,{flexDirection:row}]}>
@@ -66,7 +66,7 @@ export default function ToolsScreen(){
 const styles=StyleSheet.create({
   safe:{flex:1},page:{padding:16,paddingBottom:24,gap:12},title:{fontSize:26,fontWeight:"800"},
   search:{borderWidth:1,borderRadius:14,paddingHorizontal:14,minHeight:48,fontSize:16},
-  filters:{flexWrap:"wrap",gap:7},chip:{paddingHorizontal:12,paddingVertical:9,minHeight:40,borderRadius:12,borderWidth:1,justifyContent:"center"},
+  filters:{flexWrap:"wrap",gap:7},chip:{paddingHorizontal:12,paddingVertical:9,minHeight:48,borderRadius:12,borderWidth:1,justifyContent:"center"},
   heading:{fontSize:15,fontWeight:"800"},grid:{flexWrap:"wrap",gap:10},item:{flexDirection:"row",alignItems:"stretch",gap:6},
-  star:{width:44,borderWidth:1,borderRadius:14,alignItems:"center",justifyContent:"center"}
+  star:{width:48,borderWidth:1,borderRadius:14,alignItems:"center",justifyContent:"center"}
 });

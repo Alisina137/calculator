@@ -1,3 +1,4 @@
+import { useReducedMotion } from "@/context/MotionContext";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Modal, ScrollView, StyleSheet, Text, TextInput, View, Switch } from "react-native";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
@@ -20,6 +21,7 @@ function SearchSelect({title,options,value,onChange,theme,searchLabel,emptyLabel
   const {language}=useAppPreferences();
   const colors=colorsFor(theme),row=rowDirection(language),align=textAlignment(language),direction=textDirection(language);
   const [open,setOpen]=useState(false),[query,setQuery]=useState("");
+  const reduced=useReducedMotion();
   const needle=query.trim().toLowerCase();
   const visible=options.filter(option=>!needle||(option.label+" "+(option.search??"")).toLowerCase().includes(needle));
   const close=()=>{setOpen(false);setQuery("")};
@@ -30,9 +32,9 @@ function SearchSelect({title,options,value,onChange,theme,searchLabel,emptyLabel
       <Text style={[styles.selectorText,{color:colors.text,textAlign:align,writingDirection:direction}]}>{options.find(o=>o.id===value)?.label??value}</Text>
       <Text style={{color:colors.text,fontSize:20}}>⌄</Text>
     </AnimatedPressable>
-    <Modal transparent visible={open} animationType="fade" onRequestClose={close}>
+    <Modal transparent visible={open} animationType={reduced?"none":"fade"} onRequestClose={close}>
       <View style={styles.overlay}>
-        <View style={[styles.modal,{backgroundColor:colors.surface,borderColor:colors.border}]}>
+        <View accessibilityViewIsModal style={[styles.modal,{backgroundColor:colors.surface,borderColor:colors.border}]}>
           <View style={[styles.modalHeader,{flexDirection:row}]}>
             <Text style={[styles.label,{color:colors.text,flex:1,textAlign:align}]}>{title}</Text>
             <AnimatedPressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={close} style={styles.close}><Text style={{color:colors.text,fontSize:25}}>×</Text></AnimatedPressable>
@@ -65,7 +67,9 @@ export default function UnitConverterToolScreen() {
   const [toId]=useToolDraft<string>("unit.to",category.units[1].id,category.units.map(u=>u.id));
   const [precision,setPrecision]=useToolDraft<string>("unit.precision","auto",["auto",...Array.from({length:13},(_,i)=>String(i))]);
   const [multi,setMulti]=useToolDraft<string>("unit.multi","off",["on","off"]);
+  const reduced=useReducedMotion();
   const spin=useRef(new Animated.Value(0)).current;
+  useEffect(()=>{if(reduced){spin.stopAnimation();spin.setValue(0);}return ()=>spin.stopAnimation();},[reduced,spin]);
   const pair:UnitPair={category:category.id,from:fromId,to:toId};
   const pinned=state.favoritePairs.some(item=>pairKey(item)===pairKey(pair));
   const selectPair=(p:UnitPair)=>setDrafts({"unit.category":p.category,"unit.from":p.from,"unit.to":p.to});
@@ -89,7 +93,7 @@ export default function UnitConverterToolScreen() {
   const source=category.units.find(u=>u.id===fromId)!;
   const swap=()=>{
     selectPair({...pair,from:toId,to:fromId});
-    spin.setValue(0);Animated.timing(spin,{toValue:1,duration:220,useNativeDriver:true}).start();
+    spin.stopAnimation();spin.setValue(0);if(!reduced)Animated.timing(spin,{toValue:1,duration:220,useNativeDriver:true}).start();
   };
   const action=(title:string,fn:()=>void,selected=false)=><AnimatedPressable accessibilityRole="button" accessibilityState={{selected}} onPress={fn} style={[styles.chip,{borderColor:selected?colors.primary:colors.border,backgroundColor:selected?colors.primarySoft:colors.surface}]}><Text style={{color:colors.text,fontWeight:"700"}}>{title}</Text></AnimatedPressable>;
   const renderPairs=(title:string,pairs:UnitPair[])=>pairs.length>0?<ToolSection title={title} theme={resolvedTheme}>
@@ -128,7 +132,7 @@ export default function UnitConverterToolScreen() {
 }
 const styles=StyleSheet.create({
   label:{fontSize:14,fontWeight:"700"},selectorWrap:{gap:6},selector:{minHeight:48,borderRadius:13,borderWidth:1,paddingHorizontal:12,paddingVertical:9,alignItems:"center",gap:8,justifyContent:"space-between"},
-  selectorText:{fontSize:15,flex:1,fontWeight:"600"},swap:{alignSelf:"center",flexDirection:"row",alignItems:"center",gap:8,minHeight:44,paddingHorizontal:18,borderRadius:13,borderWidth:1},
+  selectorText:{fontSize:15,flex:1,fontWeight:"600"},swap:{alignSelf:"center",flexDirection:"row",alignItems:"center",gap:8,minHeight:48,paddingHorizontal:18,borderRadius:13,borderWidth:1},
   chip:{minHeight:44,borderWidth:1,borderRadius:12,paddingHorizontal:12,paddingVertical:8,justifyContent:"center",alignItems:"center"},pairRow:{alignItems:"center",gap:8},
   overlay:{flex:1,backgroundColor:"rgba(0,0,0,0.45)",justifyContent:"center",alignItems:"center",padding:18},
   modal:{width:"100%",maxWidth:480,maxHeight:"80%",borderWidth:1,borderRadius:20,padding:16,gap:10},
