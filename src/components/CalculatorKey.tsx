@@ -16,6 +16,7 @@ export function CalculatorKey({
   compact = false,
   portraitSize,
   compactHeight=34,
+  compactWidth,
   theme
 }: {
   label: string;
@@ -27,6 +28,7 @@ export function CalculatorKey({
   compact?: boolean;
   portraitSize?: number;
   compactHeight?: number;
+  compactWidth?: number;
   theme: ResolvedTheme;
 }) {
   const colors = colorsFor(theme);
@@ -143,6 +145,7 @@ export function CalculatorKey({
         styles.button,
         compact ? styles.compactButton : styles.roundButton,
         compact ? {height:compactHeight} : null,
+        compact && compactWidth !== undefined ? {width:compactWidth,flex:0,flexGrow:0,flexShrink:0,minWidth:0} : null,
         !compact && portraitSize ? {width:portraitSize,height:portraitSize} : null,
         {
           backgroundColor: pressed ? pressedBackgroundColor : backgroundColor,

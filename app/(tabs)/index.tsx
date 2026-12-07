@@ -10,7 +10,7 @@ import {
   View
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { portraitKeySize, landscapeKeyHeight, landscapePanelSpacing, landscapePanelWidths, landscapeKeypadInsets } from "@/theme/accessibility";
+import { portraitKeySize, landscapeKeyHeight, landscapePanelSpacing, landscapePanelWidths, landscapeKeypadInsets, landscapeStandardKeyWidth, landscapeStandardKeyGap } from "@/theme/accessibility";
 import { standardRows, memoryKeys, primaryScientificRows, secondaryScientificRows } from "@/calculation/keypadLayout";
 import { CalculatorKey } from "@/components/CalculatorKey";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
@@ -188,6 +188,7 @@ export default function CalculatorScreen() {
   const [landscapeMeasurement,setLandscapeMeasurement]=useState<{windowWidth:number;viewportWidth:number}|null>(null);
   const viewportWidth=landscapeMeasurement?.windowWidth===width ? landscapeMeasurement.viewportWidth : estimatedViewportWidth;
   const landscapeWidths=landscapePanelWidths(viewportWidth);
+  const standardKeyWidth=landscapeStandardKeyWidth(landscapeWidths.standard);
   const landscapeSpacing=landscapePanelSpacing(viewportWidth,compactHeight);
   const scientificLandscape = scientificMode && width > height;
   const [finalized, setFinalized] = useState<FinalizedCalculation | null>(null);
@@ -729,7 +730,7 @@ export default function CalculatorScreen() {
           onPress={()=>{vibrate();changeScientificMode(!scientificMode);}}
           style={({pressed})=>[
             styles.utilityModeButton,
-            compact?{flexGrow:1,flexBasis:0,height:compactHeight}:{width:keySize,height:44},
+            compact?{width:standardKeyWidth,height:compactHeight,flexGrow:0,flexShrink:0}:{width:keySize,height:44},
             {backgroundColor:pressed?colors.primarySoft:colors.surface,borderColor:colors.primary}
           ]}
         >
@@ -758,6 +759,7 @@ export default function CalculatorScreen() {
               compact={compact}
               portraitSize={keySize}
               compactHeight={compactHeight}
+              compactWidth={standardKeyWidth}
               theme={resolvedTheme}
             />
           ))}
@@ -1094,12 +1096,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     direction: "ltr",
     alignItems: "center",
-    gap: 10
+    gap: landscapeStandardKeyGap
   },
   portraitMemoryGroup: {flex:1,minWidth:0},
   landscapeMemoryGroup: {
-    flexGrow: 3,
-    flexBasis: 20,
+    flex: 1,
     minWidth: 0
   },
   utilityModeButton: {
@@ -1112,7 +1113,8 @@ const styles = StyleSheet.create({
     height: 34,
     minHeight: 0,
     flexDirection: "row",
-    gap: 10
+    direction: "ltr",
+    gap: landscapeStandardKeyGap
   },
   memoryRow: {
     minHeight: 44,

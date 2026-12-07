@@ -43,3 +43,10 @@ export function landscapePanelSpacing(viewportWidth:number,keyHeight:number){
     memoryInset:Math.max(0,Math.min(28,Math.floor(rightWidth*0.08),Math.floor((rightWidth-220)*0.5)))
   };
 }
+
+// The mode toggle occupies the exact same fourth column as division.
+// Four equal key widths plus three gaps fill the measured standard panel.
+export const landscapeStandardKeyGap = 10;
+export function landscapeStandardKeyWidth(panelWidth:number):number{
+ return Math.max(0,(panelWidth-3*landscapeStandardKeyGap)/4);
+}

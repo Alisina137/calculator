@@ -125,3 +125,6 @@ The physical-device pass is complete when:
 
 ## Phase 15.5.1 — Exact landscape width acceptance
 - In landscape, measure the outer left and right panel bounds excluding the 10dp inter-panel gutter; left/(left+right) should be 0.45 (within device pixel rounding). Confirm primary/2nd layers do not change panel width; rotate and switch mode; verify memory inset, compact height, bottom alignment, RTL and portrait unchanged.
+
+## Phase 15.5.2 — Mode switch size
+- In scientific landscape compare switch bounds to division, multiplication, and equals: equal width, same right edge, same height. Confirm memory controls remain inset and usable and both mode directions work; no portrait changes.

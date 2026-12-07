@@ -305,3 +305,6 @@ Phase 9 — History 2.0.
 
 ## Phase 15.5.1 — Exact landscape panel widths
 - Device feedback showed the previous flex-grow ratio did not match the intended width. Replace flexible/intrinsic panel sizing with explicit numeric widths based on the measured ScrollView viewport, subtracting the two 8dp content paddings and 10dp inter-panel gutter exactly once. Scientific receives 45% and standard receives the remaining 55%, with no flex growth or shrink. Measurement updates on rotation; safe-area-aware estimate until first layout. Memory inset uses the same measured width. Preserve compact row heights, button order, padding, portrait layout, and previous actions. Added multi-width mathematical regression; on-device visual acceptance still required.
+
+## Phase 15.5.2 — Equal-width landscape mode switch
+- Use one measured numeric key width for all four columns and the mode switch, accounting for three 10dp gaps. Fix the switch directly above division; memory group fills only the remaining space and retains the previously approved inset. Preserve 45/55 panel split, key heights, portrait mode and actions. Added width and alignment regression test; device acceptance pending.

@@ -50,3 +50,15 @@ test("approved landscape panel ratio and compact five-row scientific distributio
   assert.deepEqual(landscapePanelWidths(826),{scientific:360,standard:440,available:800});
   assert.deepEqual(landscapePanelWidths(0),{scientific:0,standard:0,available:0});
  });
+
+import {landscapeStandardKeyWidth,landscapeStandardKeyGap} from "../src/theme/accessibility";
+test("landscape mode toggle matches the numeric key width and division column",()=>{
+ for(const viewport of [320,480,640,758,826,1000,1366.5]){
+  const panel=landscapePanelWidths(viewport).standard;
+  const key=landscapeStandardKeyWidth(panel);
+  assert.ok(Math.abs(4*key+3*landscapeStandardKeyGap-panel)<1e-9);
+  assert.ok(Math.abs(panel-key-3*(key+landscapeStandardKeyGap))<1e-9);
+ }
+ assert.equal(landscapeStandardKeyWidth(440),102.5);
+ assert.equal(landscapeStandardKeyWidth(0),0);
+});
