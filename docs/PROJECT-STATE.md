@@ -240,3 +240,8 @@ Phase 9 — History 2.0.
 - Settings is a real fourth tab after Calculator, Tools and History, retaining its existing /settings route and all preferences. Bottom navigation stays visible on the Settings screen.
 - Scientific mode requests a landscape orientation lock; simple mode requests portrait. The scientific keypad retains its two-panel layout and simple-mode exit icon. Portrait fallback is retained only for unsupported orientation requests or rotation transitions, so the user can always exit scientific mode.
 - No native dependency, app configuration, or runtime policy changes. Physical-device rotation and navigation acceptance remain pending.
+
+## Phase 9.2 — Scientific keypad alignment
+- Landscape scientific and numeric panels use five equal 34-point rows with 6-point vertical gaps and equal 34-point utility-row space.
+- Scientific-to-simple control is in the utility row above division; memory controls remain available. Both layers retain their functions, with Random additionally accessible in the primary layer and Absolute accessible in the secondary layer.
+- Simple-mode header toggle and portrait fallback remain accessible. No native dependency or runtime policy change. Physical-device layout verification remains pending.

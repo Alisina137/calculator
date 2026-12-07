@@ -73,6 +73,22 @@ const secondaryScientificRows = [
   ["RND", "π", "e", "floor", "ceil"]
 ];
 
+// Five equal-height scientific rows align with the five numeric rows.
+const landscapePrimaryScientificRows = [
+  ["2nd", "ANGLE", "(", ")"],
+  ["sin", "cos", "tan", "ln"],
+  ["log", "√", "x²", "xʸ"],
+  ["1/x", "!", "π", "e"],
+  ["|x|", "floor", "ceil", "RND"]
+];
+const landscapeSecondaryScientificRows = [
+  ["2nd", "ANGLE", "(", ")"],
+  ["sin⁻¹", "cos⁻¹", "tan⁻¹", "sinh"],
+  ["cosh", "tanh", "eˣ", "10ˣ"],
+  ["ⁿ√x", "mod", "RND", "π"],
+  ["e", "floor", "ceil", "|x|"]
+];
+
 function scientificAccessibilityLabel(
   key: string,
   angleUnit: "DEG" | "RAD",
@@ -658,7 +674,8 @@ export default function CalculatorScreen() {
         !compact ? styles.scientificGridPortrait : null
       ]}
     >
-      {scientificRows.map((row, rowIndex) => (
+      {compact && <View style={styles.landscapeUtilitySpacer} />}
+      {(compact ? (secondFunction ? landscapeSecondaryScientificRows : landscapePrimaryScientificRows) : scientificRows).map((row, rowIndex) => (
         <View
           key={row.join("-")}
           style={[
@@ -666,7 +683,7 @@ export default function CalculatorScreen() {
             !compact ? styles.scientificRowPortrait : null
           ]}
         >
-          {row.filter((key) => compact || key !== "SCI").map((key) => {
+          {row.filter((key) => key !== "SCI").map((key) => {
             const label = key === "ANGLE" ? angleUnit : key;
             const control = rowIndex === 0;
             const activeSecond = key === "2nd" && secondFunction;
@@ -687,7 +704,7 @@ export default function CalculatorScreen() {
                       ? colors.primary
                       : pressed || control
                         ? colors.primarySoft
-                        : rowIndex === 3
+                        : rowIndex === (compact ? 4 : 3)
                           ? colors.surface
                           : colors.key,
                     borderColor:
@@ -744,7 +761,29 @@ export default function CalculatorScreen() {
 
   const renderStandardGrid = (compact = false) => (
     <View style={compact ? styles.standardLandscapeGrid : styles.keypad}>
-      {renderMemoryRow(compact)}
+      {compact ? (
+        <View style={styles.landscapeUtilityRow}>
+          <View style={styles.landscapeMemoryGroup}>{renderMemoryRow(true)}</View>
+          <AnimatedPressable
+            accessibilityRole="button"
+            accessibilityLabel={t(language, "basicMode")}
+            onPress={() => {
+              vibrate();
+              changeScientificMode(false);
+            }}
+            style={({ pressed }) => [
+              styles.landscapeModeButton,
+              {
+                backgroundColor: pressed ? colors.primarySoft : colors.surface,
+                borderColor: colors.primary
+              }
+            ]}
+          >
+            <ScientificModeIcon active color={colors.text}
+              accent={colors.primary} background="transparent" />
+          </AnimatedPressable>
+        </View>
+      ) : renderMemoryRow(false)}
       {standardRows.map((row) => (
         <View
           key={row.join("-")}
@@ -1062,7 +1101,8 @@ const styles = StyleSheet.create({
   landscapeKeyArea: {
     flex: 0,
     flexDirection: "row",
-    alignItems: "flex-end",
+    alignItems: "flex-start",
+    direction: "ltr",
     gap: 14,
     paddingHorizontal: 10,
     paddingTop: 4,
@@ -1071,14 +1111,15 @@ const styles = StyleSheet.create({
   scientificGrid: {
     flex: 0.95,
     gap: 6,
-    justifyContent: "flex-end"
+    justifyContent: "flex-start"
   },
+  landscapeUtilitySpacer: { height: 34 },
   scientificGridPortrait: {
     flex: 0,
     gap: 5
   },
   scientificRow: {
-    height: 32,
+    height: 34,
     minHeight: 0,
     flexDirection: "row",
     gap: 8
@@ -1090,7 +1131,7 @@ const styles = StyleSheet.create({
   scientificKey: {
     flex: 1,
     minHeight: 0,
-    height: 32,
+    height: 34,
     borderWidth: 1,
     borderRadius: 999,
     alignItems: "center",
@@ -1120,10 +1161,30 @@ const styles = StyleSheet.create({
   standardLandscapeGrid: {
     flex: 1.4,
     gap: 6,
-    justifyContent: "flex-end"
+    justifyContent: "flex-start"
+  },
+  landscapeUtilityRow: {
+    height: 34,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10
+  },
+  landscapeMemoryGroup: {
+    flexGrow: 3,
+    flexBasis: 0,
+    paddingRight: 20
+  },
+  landscapeModeButton: {
+    flexGrow: 1,
+    flexBasis: 0,
+    height: 34,
+    borderWidth: 1,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center"
   },
   landscapeStandardRow: {
-    height: 32,
+    height: 34,
     minHeight: 0,
     flexDirection: "row",
     gap: 10
@@ -1136,8 +1197,9 @@ const styles = StyleSheet.create({
     marginBottom: 4
   },
   memoryRowCompact: {
-    minHeight: 26,
-    marginBottom: 2
+    height: 34,
+    minHeight: 34,
+    marginBottom: 0
   },
   memoryKey: {
     flex: 1,
