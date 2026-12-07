@@ -5,6 +5,7 @@ import test from "node:test";
 import "./calculatorInput.test";
 import "./history.test";
 import "./preferences.test";
+import "./toolsWorkspace.test";
 import { evaluateExpression } from "../src/calculation/calculatorEngine";
 
 function expectValue(expression: string, expected: number, angle: "DEG" | "RAD" = "DEG") {

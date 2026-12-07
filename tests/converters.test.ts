@@ -75,3 +75,25 @@ test("invalid unit ids fail safely", () => {
   assert.equal(convertUnit(1, category("length"), "missing", "meter"), null);
   assert.equal(convertUnit(1, category("length"), "meter", "missing"), null);
 });
+
+test("expanded families use standard conversion factors", () => {
+  assert.equal(unitCategories.length,16);
+  assert.equal(convertUnit(1,category("pressure"),"bar","pascal"),100000);
+  assert.equal(convertUnit(1,category("energy"),"kilowattHour","joule"),3600000);
+  assert.equal(convertUnit(2,category("power"),"kilowatt","watt"),2000);
+  assert.ok(Math.abs(convertUnit(180,category("angle"),"degree","radian")! - Math.PI)<1e-12);
+  assert.equal(convertUnit(60,category("frequency"),"rpm","hertz"),1);
+  assert.equal(convertUnit(1,category("force"),"kilogramForce","newton"),9.80665);
+  assert.equal(convertUnit(1,category("acceleration"),"standardGravity","mps2"),9.80665);
+});
+test("fuel economy is reciprocal and rejects zero and negative consumption", () => {
+  assert.equal(convertUnit(5,category("fuelEconomy"),"literPer100km","kmPerLiter"),20);
+  assert.ok(Math.abs(convertUnit(1,category("fuelEconomy"),"mpgUS","literPer100km")!-235.2145833333333)<1e-9);
+  assert.equal(convertUnit(0,category("fuelEconomy"),"kmPerLiter","mpgUS"),null);
+  assert.equal(convertUnit(-1,category("fuelEconomy"),"literPer100km","literPer100km"),null);
+});
+test("nonfinite inputs, overflow and below absolute zero fail safely", () => {
+  assert.equal(convertUnit(Infinity,category("length"),"meter","foot"),null);
+  assert.equal(convertUnit(Number.MAX_VALUE,category("length"),"kilometer","millimeter"),null);
+  assert.equal(convertUnit(-274,category("temperature"),"celsius","kelvin"),null);
+});

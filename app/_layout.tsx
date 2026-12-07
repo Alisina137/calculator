@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { AppPreferencesProvider, useAppPreferences } from "@/context/AppPreferencesContext";
+import { ToolsWorkspaceProvider } from "@/context/ToolsWorkspaceContext";
 import { CalculatorProvider } from "@/context/CalculatorContext";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 
@@ -27,7 +28,7 @@ export default function RootLayout() {
     <AppErrorBoundary>
       <AppPreferencesProvider>
         <CalculatorProvider>
-          <RootNavigator />
+          <ToolsWorkspaceProvider><RootNavigator /></ToolsWorkspaceProvider>
         </CalculatorProvider>
       </AppPreferencesProvider>
     </AppErrorBoundary>

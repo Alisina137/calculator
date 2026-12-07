@@ -6,7 +6,7 @@ export type UnitCategoryId =
   | "temperature"
   | "speed"
   | "data"
-  | "time";
+  | "time" | "pressure" | "energy" | "power" | "angle" | "frequency" | "force" | "acceleration" | "fuelEconomy";
 
 export type UnitDefinition = {
   id: string;
@@ -120,7 +120,15 @@ export const unitCategories: UnitCategory[] = [
       { id: "day", fa: "روز", en: "Day", symbol: "day", factor: 86400 },
       { id: "week", fa: "هفته", en: "Week", symbol: "week", factor: 604800 }
     ]
-  }
+  },
+{"id":"pressure","fa":"فشار","en":"Pressure","units":[{"id":"pascal","fa":"پاسکال","en":"Pascal","symbol":"Pa","factor":1},{"id":"kilopascal","fa":"کیلوپاسکال","en":"Kilopascal","symbol":"kPa","factor":1000},{"id":"bar","fa":"بار","en":"Bar","symbol":"bar","factor":100000},{"id":"atmosphere","fa":"اتمسفر","en":"Atmosphere","symbol":"atm","factor":101325},{"id":"psi","fa":"پوند بر اینچ مربع","en":"Pounds per square inch","symbol":"psi","factor":6894.757293168}]},
+{"id":"energy","fa":"انرژی","en":"Energy","units":[{"id":"joule","fa":"ژول","en":"Joule","symbol":"J","factor":1},{"id":"kilojoule","fa":"کیلوژول","en":"Kilojoule","symbol":"kJ","factor":1000},{"id":"calorie","fa":"کالری","en":"Calorie (thermochemical)","symbol":"cal","factor":4.184},{"id":"kilocalorie","fa":"کیلوکالری","en":"Kilocalorie","symbol":"kcal","factor":4184},{"id":"wattHour","fa":"وات ساعت","en":"Watt-hour","symbol":"Wh","factor":3600},{"id":"kilowattHour","fa":"کیلووات ساعت","en":"Kilowatt-hour","symbol":"kWh","factor":3600000}]},
+{"id":"power","fa":"توان","en":"Power","units":[{"id":"watt","fa":"وات","en":"Watt","symbol":"W","factor":1},{"id":"kilowatt","fa":"کیلووات","en":"Kilowatt","symbol":"kW","factor":1000},{"id":"megawatt","fa":"مگاوات","en":"Megawatt","symbol":"MW","factor":1000000},{"id":"horsepower","fa":"اسب بخار","en":"Mechanical horsepower","symbol":"hp","factor":745.6998715822702}]},
+{"id":"angle","fa":"زاویه","en":"Angle","units":[{"id":"degree","fa":"درجه","en":"Degree","symbol":"°","factor":0.017453292519943295},{"id":"radian","fa":"رادیان","en":"Radian","symbol":"rad","factor":1},{"id":"gradian","fa":"گرادیان","en":"Gradian","symbol":"gon","factor":0.015707963267948967},{"id":"turn","fa":"دور","en":"Turn","symbol":"rev","factor":6.283185307179586}]},
+{"id":"frequency","fa":"فرکانس","en":"Frequency","units":[{"id":"hertz","fa":"هرتز","en":"Hertz","symbol":"Hz","factor":1},{"id":"kilohertz","fa":"کیلوهرتز","en":"Kilohertz","symbol":"kHz","factor":1000},{"id":"megahertz","fa":"مگاهرتز","en":"Megahertz","symbol":"MHz","factor":1000000},{"id":"gigahertz","fa":"گیگاهرتز","en":"Gigahertz","symbol":"GHz","factor":1000000000},{"id":"rpm","fa":"دور بر دقیقه","en":"Revolutions per minute","symbol":"rpm","factor":0.016666666666666666}]},
+{"id":"force","fa":"نیرو","en":"Force","units":[{"id":"newton","fa":"نیوتن","en":"Newton","symbol":"N","factor":1},{"id":"kilonewton","fa":"کیلونیوتن","en":"Kilonewton","symbol":"kN","factor":1000},{"id":"poundForce","fa":"پوند نیرو","en":"Pound-force","symbol":"lbf","factor":4.4482216152605},{"id":"kilogramForce","fa":"کیلوگرم نیرو","en":"Kilogram-force","symbol":"kgf","factor":9.80665}]},
+{"id":"acceleration","fa":"شتاب","en":"Acceleration","units":[{"id":"mps2","fa":"متر بر مجذور ثانیه","en":"Meters per second squared","symbol":"m/s²","factor":1},{"id":"fps2","fa":"فوت بر مجذور ثانیه","en":"Feet per second squared","symbol":"ft/s²","factor":0.3048},{"id":"standardGravity","fa":"شتاب گرانش استاندارد","en":"Standard gravity","symbol":"g₀","factor":9.80665}]},
+{"id":"fuelEconomy","fa":"مصرف سوخت","en":"Fuel economy","units":[{"id":"literPer100km","fa":"لیتر در صد کیلومتر","en":"Liters per 100 kilometers","symbol":"L/100 km"},{"id":"kmPerLiter","fa":"کیلومتر بر لیتر","en":"Kilometers per liter","symbol":"km/L"},{"id":"mpgUS","fa":"مایل بر گالن آمریکا","en":"Miles per US gallon","symbol":"mpg US"},{"id":"mpgUK","fa":"مایل بر گالن بریتانیا","en":"Miles per imperial gallon","symbol":"mpg UK"}]}
 ];
 
 export function convertUnit(
@@ -131,18 +139,30 @@ export function convertUnit(
 ): number | null {
   const from = category.units.find((unit) => unit.id === fromId);
   const to = category.units.find((unit) => unit.id === toId);
-  if (!from || !to) return null;
+  if (!from || !to || !Number.isFinite(value)) return null;
+  if (category.id === "fuelEconomy") {
+    if (value <= 0) return null;
+    if (fromId === toId) return value;
+    const constants: Record<string, number> = { kmPerLiter: 100, mpgUS: 235.2145833333333, mpgUK: 282.480936331822 };
+    const consumption = fromId === "literPer100km" ? value : constants[fromId] / value;
+    const result = toId === "literPer100km" ? consumption : constants[toId] / consumption;
+    return Number.isFinite(result) && result > 0 ? result : null;
+  }
 
   if (category.id === "temperature") {
     let celsius = value;
     if (from.id === "fahrenheit") celsius = (value - 32) * (5 / 9);
     if (from.id === "kelvin") celsius = value - 273.15;
 
+    if (celsius < -273.15 - 1e-10) return null;
+    if (fromId === toId) return value;
     if (to.id === "fahrenheit") return celsius * (9 / 5) + 32;
     if (to.id === "kelvin") return celsius + 273.15;
     return celsius;
   }
 
   if (from.factor == null || to.factor == null) return null;
-  return (value * from.factor) / to.factor;
+  if (fromId === toId) return value;
+  const result = value * (from.factor / to.factor);
+  return Number.isFinite(result) ? result : null;
 }

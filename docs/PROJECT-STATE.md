@@ -250,3 +250,6 @@ Phase 9 — History 2.0.
 - Persistent validated number-format, startup calculator/angle, calendar and haptic-duration preferences. Original editable expressions, stored history and parser values remain canonical. Existing preferences key retained.
 - Settings organized into Calculator, Number format, Appearance, Language, Data & history, Updates, About & privacy. Reset actions preserve history and current expression. Update information and Render health check use existing dependencies.
 - Added formatting/migration tests without changing package scripts or native configuration. New controls have Persian and English copy; remaining languages use existing localized labels and English fallback for newly introduced text.
+
+## Phase 11 — Tools Hub & Unit Converter 2.0 (verification pending)
+- Categories/search, favorite and recent tools, responsive cards and persistent local tool inputs; shared result card retained. Converter expanded to 16 families, searchable selectors, recent/favorite pairs, animated swap, all-unit outputs and formatting precision. Legacy data-unit factors retained for compatibility. Fuel economy uses reciprocal conversions; absolute-zero and nonfinite values validated. No native or runtime configuration changes.
