@@ -1,6 +1,6 @@
-import { useReducedMotion } from "@/context/MotionContext";
+import { PickerPopup, SelectChevron } from "@/components/PickerPopup";
 import {useEffect,useRef,useState} from "react";
-import {Linking,Modal,ScrollView,StyleSheet,Text,TextInput,View} from "react-native";
+import {Linking,ScrollView,StyleSheet,Text,TextInput,View} from "react-native";
 import {AnimatedPressable} from "@/components/AnimatedPressable";
 import {ToolScreen,ToolSection,ToolField,ToolMessage,ResultCard,ChoiceRow} from "@/components/ToolScreen";
 import {useAppPreferences} from "@/context/AppPreferencesContext";
@@ -19,7 +19,6 @@ const names:Partial<Record<CurrencyCode,readonly [string,string]>>={
 };
 export default function CurrencyScreen(){
  const {language,resolvedTheme,numeralStyle}=useAppPreferences();
- const reduced=useReducedMotion();
  const {state,hydrated,setDrafts}=useToolsWorkspace();
  const [from]=useToolDraft<CurrencyCode>("currency.from","USD",currencyCodes);
  const [to]=useToolDraft<CurrencyCode>("currency.to","AFN",currencyCodes);
@@ -58,13 +57,14 @@ export default function CurrencyScreen(){
   }catch{if(mounted.current){setNow(Date.now());setStatus("failed");}}
   finally{clearTimeout(timeout);if(request.current===controller)request.current=null;}
  };
+ const closePicker=()=>{setPicker(null);setQuery("");};
  const select=(code:CurrencyCode)=>{
   if(picker)setDrafts({["currency."+picker]:code,"currency.manual":""});
-  setPicker(null);setQuery("");
+  closePicker();
  };
  const swap=()=>{setDrafts({"currency.from":to,"currency.to":from,"currency.manual":""});};
  const button=(title:string,fn:()=>void,disabled=false)=><AnimatedPressable accessibilityRole="button" accessibilityLabel={title} accessibilityState={{disabled}} disabled={disabled} onPress={fn} style={[styles.button,{borderColor:colors.border,backgroundColor:colors.background,opacity:disabled?0.5:1}]}><Text style={{color:colors.text,fontWeight:"700",writingDirection:direction,textAlign:"center"}}>{title}</Text></AnimatedPressable>;
- const pickerButton=(field:"from"|"to",code:CurrencyCode)=><View style={{gap:5}}><Text style={[styles.label,{color:colors.text,textAlign:align}]}>{field==="from"?label("From","از"):label("To","به")}</Text><AnimatedPressable accessibilityRole="button" accessibilityLabel={(field==="from"?label("From","از"):label("To","به"))+": "+name(code)} accessibilityState={{expanded:picker===field}} onPress={()=>{setPicker(field);setQuery("");}} style={[styles.button,{flexDirection:row,justifyContent:"space-between",borderColor:colors.border,backgroundColor:colors.background}]}><Text style={{color:colors.text,flex:1,writingDirection:direction}}>{name(code)}</Text><Text style={{color:colors.text}}>⌄</Text></AnimatedPressable></View>;
+ const pickerButton=(field:"from"|"to",code:CurrencyCode)=><View style={{gap:5}}><Text style={[styles.label,{color:colors.text,textAlign:align}]}>{field==="from"?label("From","از"):label("To","به")}</Text><AnimatedPressable accessibilityRole="button" accessibilityLabel={(field==="from"?label("From","از"):label("To","به"))+": "+name(code)} accessibilityState={{expanded:picker===field}} onPress={()=>{setPicker(field);setQuery("");}} style={[styles.button,{flexDirection:row,justifyContent:"space-between",borderColor:colors.border,backgroundColor:colors.background}]}><Text style={{color:colors.text,flex:1,writingDirection:direction}}>{name(code)}</Text><SelectChevron theme={resolvedTheme} open={picker===field}/></AnimatedPressable></View>;
  const stale=snapshot&&rateIsStale(snapshot,now);
  return <ToolScreen title={t(language,"currency")} theme={resolvedTheme} guideId="currency" guide={toolGuidance(language,"currency")}>
   <ToolSection theme={resolvedTheme}>
@@ -84,15 +84,15 @@ export default function CurrencyScreen(){
    <Text style={[styles.note,{color:colors.text,textAlign:align,writingDirection:direction}]}>{label("Daily reference estimates, not live bank or cash-market prices. Fees and spreads are not included. Saved rates expire after seven days. Manual rates are entered by you. IRR is Iranian rial, not toman (1 toman = 10 rial).","نرخ مرجع روزانه است، نه نرخ زنده بانک یا بازار نقدی. هزینه و اختلاف خرید و فروش لحاظ نشده است. نرخ ذخیره‌شده پس از هفت روز منقضی می‌شود. نرخ دستی توسط شما وارد می‌شود. IRR ریال ایران است، نه تومان (۱ تومان = ۱۰ ریال).")}</Text>
    {button(label("Source: exchange-api","منبع: exchange-api"),()=>void Linking.openURL("https://github.com/fawazahmed0/exchange-api").catch(()=>undefined))}
   </ToolSection>
-  <Modal transparent visible={picker!==null} animationType={reduced?"none":"fade"} onRequestClose={()=>setPicker(null)}>
-   <View style={styles.overlay}><View accessibilityViewIsModal style={[styles.modal,{backgroundColor:colors.surface,borderColor:colors.border}]}>
-    <View style={[styles.header,{flexDirection:row}]}><Text style={[styles.label,{color:colors.text,flex:1}]}>{label("Choose currency","انتخاب ارز")}</Text>{button("×",()=>setPicker(null))}</View>
+  <PickerPopup visible={picker!==null} onClose={closePicker}>
+   <View accessibilityViewIsModal style={[styles.modal,{backgroundColor:colors.surface,borderColor:colors.border}]}>
+    <View style={[styles.header,{flexDirection:row}]}><Text style={[styles.label,{color:colors.text,flex:1}]}>{label("Choose currency","انتخاب ارز")}</Text>{button(label("Close","بستن"),closePicker)}</View>
     <TextInput value={query} onChangeText={setQuery} placeholder={label("Search currency or code","جستجوی ارز یا کد")} placeholderTextColor={colors.muted} accessibilityLabel={label("Search currency","جستجوی ارز")} style={[styles.search,{color:colors.text,borderColor:colors.border,textAlign:align}]}/>
     <ScrollView keyboardShouldPersistTaps="handled" style={{flexShrink:1}} contentContainerStyle={{gap:6}}>
      {currencyCodes.filter(code=>[code,...(names[code]??[])].join(" ").toLowerCase().includes(query.trim().toLowerCase())).map(code=><AnimatedPressable key={code} accessibilityRole="button" accessibilityState={{selected:code===(picker==="from"?from:to)}} onPress={()=>select(code)} style={[styles.button,{flexDirection:row,justifyContent:"space-between",borderColor:colors.border,backgroundColor:code===(picker==="from"?from:to)?colors.primarySoft:colors.background}]}><Text style={{color:colors.text,flex:1}}>{name(code)}</Text>{code===(picker==="from"?from:to)&&<Text style={{color:colors.primary}}>✓</Text>}</AnimatedPressable>)}
     </ScrollView>
-   </View></View>
-  </Modal>
+   </View>
+  </PickerPopup>
  </ToolScreen>;
 }
-const styles=StyleSheet.create({label:{fontSize:15,fontWeight:"700"},button:{minHeight:48,borderWidth:1,borderRadius:13,padding:12,alignItems:"center",justifyContent:"center",gap:8},note:{fontSize:14,lineHeight:21},overlay:{flex:1,backgroundColor:"rgba(0,0,0,0.45)",justifyContent:"center",alignItems:"center",padding:18},modal:{width:"100%",maxWidth:480,maxHeight:"80%",borderWidth:1,borderRadius:20,padding:16,gap:10},header:{alignItems:"center",gap:8},search:{borderWidth:1,borderRadius:12,padding:12,minHeight:48,fontSize:16}});
+const styles=StyleSheet.create({label:{fontSize:15,fontWeight:"700"},button:{minHeight:48,borderWidth:1,borderRadius:13,padding:12,alignItems:"center",justifyContent:"center",gap:8},note:{fontSize:14,lineHeight:21},modal:{width:"100%",maxWidth:480,maxHeight:"80%",borderWidth:1,borderRadius:20,padding:16,gap:10},header:{alignItems:"center",gap:8},search:{borderWidth:1,borderRadius:12,padding:12,minHeight:48,fontSize:16}});

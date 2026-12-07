@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import {
-  Modal,
    ScrollView,
   StyleSheet,
   Text,
@@ -9,6 +8,8 @@ import {
 import type { AppLanguage, ResolvedTheme } from "@/context/AppPreferencesContext";
 import type { NumeralStyle } from "@/i18n/numeralStyles";
 import { colorsFor } from "@/theme/colors";
+import { PickerPopup } from "@/components/PickerPopup";
+import { SymbolView } from "expo-symbols";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
 import {
   daysInMonth,
@@ -128,17 +129,11 @@ export function CalendarDatePicker({
         <Text style={[styles.triggerText, { color: colors.accentText, writingDirection: direction }]}>
           {copy.choose}
         </Text>
-        <Text style={[styles.calendarIcon, { color: colors.primary }]}>▣</Text>
+        <SymbolView name={{ios:"calendar",android:"calendar_month",web:"calendar_month"}} size={22} tintColor={colors.accentText}/>
       </AnimatedPressable>
 
-      <Modal
-        visible={visible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setVisible(false)}
-      >
-        <View style={styles.overlay}>
-          <View
+      <PickerPopup visible={visible} onClose={()=>setVisible(false)}>
+          <View accessibilityViewIsModal
             style={[
               styles.modalCard,
               {
@@ -153,6 +148,7 @@ export function CalendarDatePicker({
               </Text>
               <AnimatedPressable
                 accessibilityRole="button"
+                accessibilityLabel={copy.cancel}
                 onPress={() => setVisible(false)}
                 style={styles.closeButton}
               >
@@ -282,8 +278,7 @@ export function CalendarDatePicker({
               </Text>
             </AnimatedPressable>
           </View>
-        </View>
-      </Modal>
+      </PickerPopup>
     </>
   );
 }
@@ -303,16 +298,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "800",
     writingDirection: "rtl"
-  },
-  calendarIcon: {
-    fontSize: 18
-  },
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.42)",
-    padding: 20,
-    alignItems: "center",
-    justifyContent: "center"
   },
   modalCard: {
     width: "100%",

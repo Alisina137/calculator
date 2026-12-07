@@ -1,6 +1,7 @@
 import { useReducedMotion } from "@/context/MotionContext";
+import { PickerPopup, SelectChevron } from "@/components/PickerPopup";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Modal, ScrollView, StyleSheet, Text, TextInput, View, Switch } from "react-native";
+import { Animated, ScrollView, StyleSheet, Text, TextInput, View, Switch } from "react-native";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
 import { ResultCard, ToolField, ToolMessage, ToolScreen, ToolSection } from "@/components/ToolScreen";
 import { useAppPreferences, type ResolvedTheme } from "@/context/AppPreferencesContext";
@@ -21,19 +22,17 @@ function SearchSelect({title,options,value,onChange,theme,searchLabel,emptyLabel
   const {language}=useAppPreferences();
   const colors=colorsFor(theme),row=rowDirection(language),align=textAlignment(language),direction=textDirection(language);
   const [open,setOpen]=useState(false),[query,setQuery]=useState("");
-  const reduced=useReducedMotion();
   const needle=query.trim().toLowerCase();
   const visible=options.filter(option=>!needle||(option.label+" "+(option.search??"")).toLowerCase().includes(needle));
   const close=()=>{setOpen(false);setQuery("")};
   return <View style={styles.selectorWrap}>
     <Text style={[styles.label,{color:colors.text,textAlign:align,writingDirection:direction}]}>{title}</Text>
     <AnimatedPressable accessibilityRole="button" accessibilityLabel={title+": "+(options.find(o=>o.id===value)?.label??value)}
-      accessibilityState={{expanded:open}} onPress={()=>setOpen(true)} style={[styles.selector,{flexDirection:row,backgroundColor:colors.background,borderColor:colors.border}]}>
+      accessibilityState={{expanded:open}} onPress={()=>setOpen(true)} style={[styles.selector,{flexDirection:row,backgroundColor:colors.background,borderColor:open?colors.primary:colors.border}]}>
       <Text style={[styles.selectorText,{color:colors.text,textAlign:align,writingDirection:direction}]}>{options.find(o=>o.id===value)?.label??value}</Text>
-      <Text style={{color:colors.text,fontSize:20}}>⌄</Text>
+      <SelectChevron theme={theme} open={open}/>
     </AnimatedPressable>
-    <Modal transparent visible={open} animationType={reduced?"none":"fade"} onRequestClose={close}>
-      <View style={styles.overlay}>
+    <PickerPopup visible={open} onClose={close}>
         <View accessibilityViewIsModal style={[styles.modal,{backgroundColor:colors.surface,borderColor:colors.border}]}>
           <View style={[styles.modalHeader,{flexDirection:row}]}>
             <Text style={[styles.label,{color:colors.text,flex:1,textAlign:align}]}>{title}</Text>
@@ -50,8 +49,7 @@ function SearchSelect({title,options,value,onChange,theme,searchLabel,emptyLabel
             {!visible.length&&<Text style={{color:colors.text,textAlign:align}}>{emptyLabel}</Text>}
           </ScrollView>
         </View>
-      </View>
-    </Modal>
+    </PickerPopup>
   </View>
 }
 
@@ -134,7 +132,6 @@ const styles=StyleSheet.create({
   label:{fontSize:14,fontWeight:"700"},selectorWrap:{gap:6},selector:{minHeight:48,borderRadius:13,borderWidth:1,paddingHorizontal:12,paddingVertical:9,alignItems:"center",gap:8,justifyContent:"space-between"},
   selectorText:{fontSize:15,flex:1,fontWeight:"600"},swap:{alignSelf:"center",flexDirection:"row",alignItems:"center",gap:8,minHeight:48,paddingHorizontal:18,borderRadius:13,borderWidth:1},
   chip:{minHeight:44,borderWidth:1,borderRadius:12,paddingHorizontal:12,paddingVertical:8,justifyContent:"center",alignItems:"center"},pairRow:{alignItems:"center",gap:8},
-  overlay:{flex:1,backgroundColor:"rgba(0,0,0,0.45)",justifyContent:"center",alignItems:"center",padding:18},
   modal:{width:"100%",maxWidth:480,maxHeight:"80%",borderWidth:1,borderRadius:20,padding:16,gap:10},
   modalHeader:{alignItems:"center",gap:8},close:{minWidth:44,minHeight:44,alignItems:"center",justifyContent:"center"},search:{minHeight:46,borderWidth:1,borderRadius:12,paddingHorizontal:12,fontSize:16},modalList:{flexGrow:0}
 });

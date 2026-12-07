@@ -1,5 +1,6 @@
-import { useReducedMotion } from "@/context/MotionContext";
-import { Alert, Linking, Modal, ScrollView, StyleSheet, Switch, Text, View, Vibration } from "react-native";
+import { PickerPopup, SelectChevron } from "@/components/PickerPopup";
+import { formatRunningUpdateDate } from "@/utils/updateDate";
+import { Alert, Linking, ScrollView, StyleSheet, Switch, Text, View, Vibration } from "react-native";
 import Constants from "expo-constants";
 import * as Updates from "expo-updates";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -14,7 +15,7 @@ import { rowDirection, supportedLanguages, textAlignment, textDirection } from "
 import { numeralStyleOptionsForLanguage } from "@/i18n/numeralStyles";
 import { colorsFor } from "@/theme/colors";
 import type { AppLanguage, NumeralStyle, ThemePreference } from "@/context/AppPreferencesContext";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { API_BASE_URL, PRIVACY_POLICY_URL } from "@/config/backend";
 import { formatPreferredResult, hapticDuration, type CalculatorPreferences } from "@/preferences/calculatorPreferences";
 
@@ -24,7 +25,9 @@ export default function SettingsScreen() {
   const p = prefs.calculatorPreferences;
   const { clearWorkspace } = useToolsWorkspace();
   const [health, setHealth] = useState<"idle" | "checking" | "ok" | "unavailable">("idle");
-  const [updateStatus, setUpdateStatus] = useState<"idle" | "checking" | "available" | "current" | "unavailable" | "downloaded">("idle");
+  const [updateStatus, setUpdateStatus] = useState<"idle" | "checking" | "downloading" | "restarting">("idle");
+  const updateBusy = useRef(false);
+  const downloadedUpdate = useRef(false);
   const label = (english: string, persian: string) => prefs.language === "fa" ? persian : english;
   const colors = colorsFor(prefs.resolvedTheme);
   const align = textAlignment(prefs.language);
@@ -57,21 +60,46 @@ export default function SettingsScreen() {
     } catch { setHealth("unavailable"); }
     finally { clearTimeout(timer); }
   };
-  const checkUpdate = async () => {
-    if (!Updates.isEnabled) { setUpdateStatus("unavailable"); return; }
-    setUpdateStatus("checking");
-    try {
-      const result = await Updates.checkForUpdateAsync();
-      setUpdateStatus(result.isAvailable ? "available" : "current");
-    } catch { setUpdateStatus("unavailable"); }
+  const showUpdateError = () => Alert.alert(label("Updates unavailable","به‌روزرسانی در دسترس نیست"),label("Could not check or download an update. Try again with an internet connection.","بررسی یا دریافت به‌روزرسانی ممکن نبود. با اتصال اینترنت دوباره تلاش کنید."));
+  const restartUpdate = async () => {
+    if(updateBusy.current)return;
+    updateBusy.current=true;setUpdateStatus("restarting");
+    try { await Updates.reloadAsync(); }
+    catch { showUpdateError(); }
+    finally { updateBusy.current=false;setUpdateStatus("idle"); }
   };
+  const promptRestart = () => Alert.alert(
+    label("Update ready","به‌روزرسانی آماده است"),
+    label("Restart the app to apply the downloaded update?","برای اعمال به‌روزرسانی دریافت‌شده برنامه دوباره اجرا شود؟"),
+    [{text:label("Later","بعداً"),style:"cancel"},{text:label("Restart","اجرای مجدد"),onPress:()=>void restartUpdate()}]
+  );
   const downloadUpdate = async () => {
-    setUpdateStatus("checking");
+    if(updateBusy.current)return;
+    updateBusy.current=true;setUpdateStatus("downloading");
     try {
-      const result = await Updates.fetchUpdateAsync();
-      setUpdateStatus(result.isNew ? "downloaded" : "current");
-    } catch { setUpdateStatus("unavailable"); }
+      const result=await Updates.fetchUpdateAsync();
+      if(result.isNew){downloadedUpdate.current=true;promptRestart();}
+      else Alert.alert(label("No new update downloaded","به‌روزرسانی جدید دریافت نشد"),label("Check again or restart the app to apply an already downloaded update.","دوباره بررسی کنید یا برای اعمال به‌روزرسانی دریافت‌شده، برنامه را دوباره اجرا کنید."));
+    } catch { showUpdateError(); }
+    finally { updateBusy.current=false;setUpdateStatus("idle"); }
   };
+  const checkUpdate = async () => {
+    if(updateBusy.current)return;
+    if(downloadedUpdate.current){promptRestart();return;}
+    if(!Updates.isEnabled){showUpdateError();return;}
+    updateBusy.current=true;setUpdateStatus("checking");
+    try {
+      const result=await Updates.checkForUpdateAsync();
+      if(result.isAvailable){
+        Alert.alert(label("Update available","به‌روزرسانی موجود است"),label("Download the latest compatible update?","آخرین به‌روزرسانی سازگار دریافت شود؟"),
+          [{text:t(prefs.language,"cancel"),style:"cancel"},{text:label("Download","دریافت"),onPress:()=>void downloadUpdate()}]);
+      }else{
+        Alert.alert(label("You're up to date","برنامه به‌روز است"),label("No newer compatible update was found.","به‌روزرسانی سازگار جدیدی یافت نشد."));
+      }
+    } catch { showUpdateError(); }
+    finally { updateBusy.current=false;setUpdateStatus("idle"); }
+  };
+  const runningUpdateDate=formatRunningUpdateDate(Updates.createdAt,prefs.language);
   const confirmReset = (all: boolean) => {
     const title = all ? label("Reset all settings", "بازنشانی همه تنظیمات") : label("Reset calculator preferences", "بازنشانی تنظیمات ماشین حساب");
     Alert.alert(title, label("Restore defaults? Your calculation history and current expression will remain.", "تنظیمات پیش‌فرض بازگردانده شود؟ تاریخچه و عبارت فعلی حفظ می‌شوند."),
@@ -160,14 +188,8 @@ export default function SettingsScreen() {
           {button(label("Reset all settings","بازنشانی همه تنظیمات"),()=>confirmReset(true),true)}
         </SettingGroup>
         <SettingGroup title={label("Updates","به‌روزرسانی‌ها")} {...common}>
-          {body(label("Channel: ","کانال: ")+(Updates.channel ?? "—"))}
-          {body(label("Runtime: ","نسخه اجرا: ")+(Updates.runtimeVersion ?? "—"))}
-          {body(label("Update ID: ","شناسه به‌روزرسانی: ")+(Updates.updateId ?? "—"))}
-          {body(Updates.isEmbeddedLaunch ? label("Running bundled version","نسخه همراه برنامه") : label("Running downloaded update","نسخه دریافت‌شده"))}
-          {body(updateStatus==="checking"?label("Checking…","در حال بررسی…"):updateStatus==="available"?label("An update is available","به‌روزرسانی موجود است"):updateStatus==="current"?label("No newer compatible update found","نسخه جدید سازگار یافت نشد"):updateStatus==="downloaded"?label("Downloaded. Restart to apply.","دریافت شد. برای اعمال دوباره اجرا کنید."):updateStatus==="unavailable"?label("Update service unavailable","سرویس به‌روزرسانی در دسترس نیست"):label("Compatible updates are checked on startup.","به‌روزرسانی سازگار هنگام آغاز بررسی می‌شود."))}
-          {button(label("Check for updates","بررسی به‌روزرسانی"),()=>void checkUpdate(),false,updateStatus==="checking")}
-          {updateStatus==="available" && button(label("Download update","دریافت به‌روزرسانی"),()=>void downloadUpdate())}
-          {updateStatus==="downloaded" && button(label("Restart to apply","اجرای مجدد"),()=>void Updates.reloadAsync().catch(()=>setUpdateStatus("unavailable")))}
+          {body(label("Last update: ","آخرین به‌روزرسانی: ")+(runningUpdateDate ?? label("Not available","در دسترس نیست")))}
+          {button(updateStatus==="checking"?label("Checking…","در حال بررسی…"):updateStatus==="downloading"?label("Downloading…","در حال دریافت…"):updateStatus==="restarting"?label("Restarting…","در حال اجرای مجدد…"):label("Check for updates","بررسی به‌روزرسانی"),()=>void checkUpdate(),false,updateStatus!=="idle")}
         </SettingGroup>
         <SettingGroup title={label("About & privacy","درباره و حریم خصوصی")} {...common}>
           {subtitle(t(prefs.language,"appName"))}
@@ -229,7 +251,6 @@ function SettingSelect<T extends string>({
   optionDirection?: (id:T) => "rtl" | "ltr";
 }) {
   const [open,setOpen]=useState(false);
-  const reduced=useReducedMotion();
   const colors=colorsFor(theme);
   const direction=textDirection(language);
   const row=rowDirection(language);
@@ -244,10 +265,9 @@ function SettingSelect<T extends string>({
         backgroundColor:pressed?colors.primarySoft:colors.background,
         borderColor:pressed||open?colors.primary:colors.border}]}>
       <Text style={[styles.languageSelectText,{color:colors.text,textAlign:align,writingDirection:optionDirection?.(value)??direction}]}>{selectedLabel}</Text>
-      <Text style={[styles.languageChevron,{color:colors.muted}]}>⌄</Text>
+      <SelectChevron theme={theme} open={open}/>
     </AnimatedPressable>
-    <Modal visible={open} transparent animationType={reduced?"none":"fade"} onRequestClose={close}>
-      <View style={styles.languageOverlay}>
+    <PickerPopup visible={open} onClose={close}>
         <View accessibilityViewIsModal style={[styles.languageModal,{backgroundColor:colors.surface,borderColor:colors.border}]}>
           <View style={[styles.languageModalHeader,{flexDirection:row}]}>
             <Text style={[styles.languageModalTitle,{color:colors.text,textAlign:align,writingDirection:direction}]}>{title}</Text>
@@ -267,8 +287,7 @@ function SettingSelect<T extends string>({
             })}
           </ScrollView>
         </View>
-      </View>
-    </Modal>
+    </PickerPopup>
   </>;
 }
 
@@ -295,23 +314,13 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     paddingHorizontal: 14,
     alignItems: "center",
-    justifyContent: "space-between"
+    justifyContent: "space-between",
+    gap: 10
   },
   languageSelectText: {
     flex: 1,
     fontSize: 15,
     fontWeight: "700"
-  },
-  languageChevron: {
-    fontSize: 22,
-    fontWeight: "700"
-  },
-  languageOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.42)",
-    padding: 20,
-    alignItems: "center",
-    justifyContent: "center"
   },
   languageModal: {
     width: "100%",

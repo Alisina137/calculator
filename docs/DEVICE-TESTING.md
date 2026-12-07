@@ -112,3 +112,7 @@ The physical-device pass is complete when:
 
 ## Phase 15.2 — Tool guidance
 - In all 12 tools, enable the Tool Guide checkbox, verify purpose, inputs and result, disable it, reopen, and verify independent persistence across tools and restart. Existing guide preferences survive upgrade; reset all settings hides every guide. Test Persian and English, dark theme and TalkBack checkbox state. Currency source and stale-rate warnings remain visible with guide hidden.
+
+## Phase 15.3 — Updates and selectors
+- Verify Settings Updates shows only date and check button. Check on an up-to-date device, offline, and when a compatible update is available. Cancel download/restart, then retry; confirm date changes only when running a newer update. Date denotes running update creation time, not install time.
+- Open every Settings dropdown, global tool selector, unit category/source/destination/precision, currency source/destination and calendar date picker. Tap dimmed area: closes without changing values. Tap inside blank space, search, scroll: stays open. Check close button, Android back and selection. Test RTL, dark mode, and reduced motion.

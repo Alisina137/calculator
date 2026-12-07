@@ -92,3 +92,12 @@ test("guide preferences migrate and reset independently, rejecting malformed sav
  assert.equal(Object.keys(migrated).length,12);
  assert.ok(Object.values(normalizeToolGuidance(null)).every(v=>v===false));
 });
+
+import {formatRunningUpdateDate} from "../src/utils/updateDate";
+test("running update timestamp safely handles missing or invalid dates",()=>{
+ assert.equal(formatRunningUpdateDate(null,"en"),null);
+ assert.equal(formatRunningUpdateDate(new Date(NaN),"en"),null);
+ const date=new Date("2026-12-07T10:00:00Z");
+ assert.equal(formatRunningUpdateDate(date,"en"),new Intl.DateTimeFormat("en",{dateStyle:"medium",timeStyle:"short"}).format(date));
+ assert.equal(formatRunningUpdateDate(date,"invalid_locale"),date.toISOString());
+});

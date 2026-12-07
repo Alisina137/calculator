@@ -1,11 +1,11 @@
 import { router, type Href } from "expo-router";
 import { useRef, useState } from "react";
-import { Modal, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ToolCard } from "@/components/ToolCard";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
 import { useAppPreferences } from "@/context/AppPreferencesContext";
-import { useReducedMotion } from "@/context/MotionContext";
+import { PickerPopup, SelectChevron } from "@/components/PickerPopup";
 import { useToolsWorkspace } from "@/context/ToolsWorkspaceContext";
 import { t } from "@/i18n/translations";
 import { colorsFor } from "@/theme/colors";
@@ -16,7 +16,6 @@ import type { ToolId } from "@/tools/toolsWorkspace";
 export default function ToolsScreen(){
   const {language,resolvedTheme}=useAppPreferences();
   const {recordTool}=useToolsWorkspace();
-  const reduced=useReducedMotion();
   const {width}=useWindowDimensions();
   const [filter,setFilter]=useState<ToolGroup>("everyday");
   const [pickerOpen,setPickerOpen]=useState(false);
@@ -43,7 +42,7 @@ export default function ToolsScreen(){
       <AnimatedPressable accessibilityRole="button" accessibilityLabel={chooseLabel} accessibilityState={{expanded:pickerOpen}}
         onPress={()=>setPickerOpen(true)} style={({pressed})=>[styles.select,{flexDirection:row,backgroundColor:pressed?colors.primarySoft:colors.surface,borderColor:pickerOpen||pressed?colors.primary:colors.border}]}>
         <Text style={[styles.selectText,{color:colors.text,textAlign:align,writingDirection:direction}]}>{chooseLabel}</Text>
-        <Text style={[styles.chevron,{color:colors.muted}]}>⌄</Text>
+        <SelectChevron theme={resolvedTheme} open={pickerOpen}/>
       </AnimatedPressable>
       <View accessibilityRole="tablist" style={[styles.filters,{flexDirection:row}]}>
         {toolGroups.map(id=><AnimatedPressable key={id} accessibilityRole="tab" accessibilityState={{selected:filter===id}} onPress={()=>changeGroup(id)}
@@ -57,8 +56,7 @@ export default function ToolsScreen(){
         <ToolCard icon={tool.icon} title={t(language,tool.title)} subtitle={t(language,tool.desc)} theme={resolvedTheme} onPress={()=>open(tool.id,tool.href)}/>
       </View>)}</View>
     </ScrollView>
-    <Modal transparent visible={pickerOpen} animationType={reduced?"none":"fade"} onRequestClose={()=>setPickerOpen(false)}>
-      <View style={styles.overlay}>
+    <PickerPopup visible={pickerOpen} onClose={()=>setPickerOpen(false)}>
         <View accessibilityViewIsModal style={[styles.modal,{backgroundColor:colors.surface,borderColor:colors.border}]}>
           <View style={[styles.modalHeader,{flexDirection:row}]}>
             <Text accessibilityRole="header" style={[styles.modalTitle,{color:colors.text,textAlign:align,writingDirection:direction}]}>{chooseLabel}</Text>
@@ -76,18 +74,16 @@ export default function ToolsScreen(){
             </View>)}
           </ScrollView>
         </View>
-      </View>
-    </Modal>
+    </PickerPopup>
   </SafeAreaView>;
 }
 const styles=StyleSheet.create({
   safe:{flex:1},scroll:{flex:1},fixedHeader:{paddingHorizontal:16,paddingTop:8,paddingBottom:12,gap:10,borderBottomWidth:1,zIndex:2},
   title:{fontSize:26,fontWeight:"800"},page:{padding:16,paddingBottom:24},
   select:{minHeight:48,borderWidth:1,borderRadius:15,paddingHorizontal:14,paddingVertical:8,alignItems:"center",justifyContent:"space-between",gap:8},
-  selectText:{flex:1,fontSize:15,fontWeight:"700"},chevron:{fontSize:22,fontWeight:"700"},
+  selectText:{flex:1,fontSize:15,fontWeight:"700"},
   filters:{gap:6,alignItems:"stretch"},chip:{flex:1,minHeight:48,paddingHorizontal:5,paddingVertical:8,borderWidth:1,borderRadius:12,justifyContent:"center",alignItems:"center"},
   chipText:{fontSize:13,fontWeight:"700",textAlign:"center"},grid:{flexWrap:"wrap",gap:12},item:{flexDirection:"row",alignItems:"stretch"},
-  overlay:{flex:1,backgroundColor:"rgba(0,0,0,0.42)",padding:20,justifyContent:"center",alignItems:"center"},
   modal:{width:"100%",maxWidth:440,maxHeight:"80%",borderWidth:1,borderRadius:24,padding:16,gap:8},modalHeader:{alignItems:"center",gap:8},
   modalTitle:{flex:1,fontSize:18,fontWeight:"800"},close:{width:44,height:44,alignItems:"center",justifyContent:"center"},closeText:{fontSize:30,lineHeight:32},
   modalList:{flexGrow:0,flexShrink:1},modalContent:{gap:12,paddingBottom:4},modalGroup:{gap:6},groupLabel:{fontSize:13,fontWeight:"800",marginTop:4}
