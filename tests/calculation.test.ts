@@ -8,6 +8,7 @@ import "./preferences.test";
 import "./toolsWorkspace.test";
 import "./financialMath.test";
 import "./currencyRates.test";
+import "./accessibility.test";
 import { evaluateExpression } from "../src/calculation/calculatorEngine";
 
 function expectValue(expression: string, expected: number, angle: "DEG" | "RAD" = "DEG") {

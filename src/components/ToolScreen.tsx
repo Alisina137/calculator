@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { uiLabels } from "@/i18n/uiLabels";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -49,11 +50,11 @@ export function ToolScreen({
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
-      <View style={styles.header}>
+      <View style={[styles.header,{flexDirection:row}]}>
         <AnimatedPressable
           accessibilityRole="button"
-          accessibilityLabel="بازگشت"
-          onPress={() => router.back()}
+          accessibilityLabel={uiLabels(language).back}
+          onPress={() => router.canGoBack() ? router.back() : router.replace("/tools")}
           style={({ pressed }) => [
             styles.backButton,
             {
@@ -63,13 +64,13 @@ export function ToolScreen({
           ]}
         >
           <SymbolView
-            name={{ ios: "chevron.left", android: "arrow_back", web: "arrow_back" }}
+            name={direction==="rtl"?{ios:"chevron.right",android:"arrow_forward",web:"arrow_forward"}:{ios:"chevron.left",android:"arrow_back",web:"arrow_back"}}
             size={22}
             tintColor={colors.text}
           />
         </AnimatedPressable>
         <View style={styles.headerText}>
-          <Text style={[styles.title, { color: colors.text, textAlign: align, writingDirection: direction }]}>{title}</Text>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.text, textAlign: align, writingDirection: direction }]}>{title}</Text>
           {subtitle ? (
             <Text style={[styles.subtitle, { color: colors.muted, textAlign: align, writingDirection: direction }]}>{subtitle}</Text>
           ) : null}
@@ -79,7 +80,8 @@ export function ToolScreen({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
+        showsVerticalScrollIndicator={true}
+        keyboardDismissMode="on-drag"
       >
         {guide && guideId ? (
           <AnimatedPressable
@@ -104,7 +106,7 @@ export function ToolScreen({
                 {
                   borderColor: showToolGuidance ? colors.primary : colors.border,
                   backgroundColor: showToolGuidance
-                    ? colors.primary
+                    ? colors.primaryButton
                     : colors.surface
                 }
               ]}
@@ -136,7 +138,7 @@ export function ToolScreen({
               }
             ]}
           >
-            <Text style={[styles.guideTitle, { color: colors.primary, textAlign: align, writingDirection: direction }]}>
+            <Text style={[styles.guideTitle, { color: colors.accentText, textAlign: align, writingDirection: direction }]}>
               {guideLabels.title}
             </Text>
             <Text style={[styles.guideBody, { color: colors.text, textAlign: align, writingDirection: direction }]}>
@@ -190,6 +192,7 @@ export function ToolField({
   const align = textAlignment(language);
   const direction = textDirection(language);
   const inputRef = useRef<TextInput>(null);
+  const [focused,setFocused]=useState(false);
   const [displayValue, setDisplayValue] = useState(() =>
     displayDigits(value, numeralStyle)
   );
@@ -223,11 +226,15 @@ export function ToolField({
         accessibilityLabel={label}
         placeholderTextColor={colors.muted}
         keyboardType={keyboardType}
+        onFocus={()=>setFocused(true)}
+        onBlur={()=>setFocused(false)}
+        autoCorrect={false}
+        autoCapitalize="none"
         style={[
           styles.input,
           {
             backgroundColor: colors.surface,
-            borderColor: colors.border,
+            borderColor: focused ? colors.accentText : colors.border,
             color: colors.text
           }
         ]}
@@ -279,7 +286,7 @@ export function ChoiceRow<T extends string>({
             <Text
               style={[
                 styles.choiceText,
-                { color: active ? colors.primary : colors.text, writingDirection: direction }
+                { color: active ? colors.accentText : colors.text, writingDirection: direction }
               ]}
             >
               {active ? `✓ ${option.label}` : option.label}
@@ -328,7 +335,7 @@ export function ResultCard({
   const align = textAlignment(language);
   const direction = textDirection(language);
   const layoutRow = rowDirection(language);
-  const resolvedTitle = title ?? (language === "fa" ? "نتیجه" : "Result");
+  const resolvedTitle = title ?? uiLabels(language).result;
 
   return (
     <View
@@ -337,7 +344,7 @@ export function ResultCard({
         { backgroundColor: colors.primarySoft, borderColor: colors.primary }
       ]}
     >
-      <Text style={[styles.resultTitle, { color: colors.primary, textAlign: align, writingDirection: direction }]}>{resolvedTitle}</Text>
+      <Text accessibilityRole="header" style={[styles.resultTitle, { color: colors.accentText, textAlign: align, writingDirection: direction }]}>{resolvedTitle}</Text>
       {rows.map((resultRow, index) => (
         <View
           key={resultRow.label + index}
@@ -369,6 +376,7 @@ export function ResultCard({
           </Text>
           <Text
             selectable
+            accessibilityLiveRegion={resultRow.emphasis ? "polite" : "none"}
             style={[
               styles.resultValue,
               resultRow.emphasis ? styles.resultValueEmphasis : null,
@@ -401,6 +409,7 @@ export function ToolMessage({
   const direction = textDirection(language);
   return (
     <Text
+      accessibilityLiveRegion={danger?"assertive":"polite"}
       style={[
         styles.message,
         { color: danger ? colors.danger : colors.muted, textAlign: align, writingDirection: direction }
@@ -429,7 +438,7 @@ export function PrimaryButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.primaryButton,
-        { backgroundColor: pressed ? colors.primarySoft : colors.primary }
+        { backgroundColor: pressed ? colors.primaryButton : colors.primaryButton, opacity:pressed?0.85:1 }
       ]}
     >
       <Text style={[styles.primaryButtonText, { writingDirection: direction }]}>{label}</Text>
@@ -461,8 +470,8 @@ const styles = StyleSheet.create({
     writingDirection: "rtl"
   },
   backButton: {
-    width: 42,
-    height: 42,
+    width: 48,
+    height: 48,
     borderRadius: 14,
     borderWidth: 1,
     alignItems: "center",
@@ -571,7 +580,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2
   },
   choice: {
-    minHeight: 42,
+    minHeight: 48,
     paddingHorizontal: 14,
     borderRadius: 14,
     borderWidth: 1,

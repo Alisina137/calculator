@@ -9,7 +9,8 @@ import {
   Vibration,
   View
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { portraitKeySize } from "@/theme/accessibility";
 import { CalculatorKey } from "@/components/CalculatorKey";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
 import {
@@ -219,6 +220,8 @@ export default function CalculatorScreen() {
 
   const colors = colorsFor(resolvedTheme);
   const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const keySize = portraitKeySize(width,height,insets.top,insets.bottom);
   const scientificLandscape = scientificMode && width > height;
   const [finalized, setFinalized] = useState<FinalizedCalculation | null>(null);
   const [inputError, setInputError] = useState<string | null>(null);
@@ -702,7 +705,7 @@ export default function CalculatorScreen() {
                   !compact ? styles.scientificKeyPortrait : null,
                   {
                     backgroundColor: activeSecond
-                      ? colors.primary
+                      ? colors.primaryButton
                       : pressed || control
                         ? colors.primarySoft
                         : rowIndex === (compact ? 4 : 3)
@@ -737,7 +740,7 @@ export default function CalculatorScreen() {
                         color: activeSecond
                           ? "#FFFFFF"
                           : control
-                            ? colors.primary
+                            ? colors.accentText
                             : colors.text,
                         fontSize: compact
                           ? pressed
@@ -805,6 +808,7 @@ export default function CalculatorScreen() {
               emphasized={key === "="}
               operator={styledOperatorKeys.has(key) || key === "±"}
               compact={compact}
+              portraitSize={keySize}
               theme={resolvedTheme}
             />
           ))}
@@ -866,6 +870,7 @@ export default function CalculatorScreen() {
         >
           <TextInput
             accessibilityLabel={language === "fa" ? "عبارت محاسبه" : "Calculation expression"}
+            maxFontSizeMultiplier={1.3}
             accessibilityLiveRegion="polite"
             value={displayExpression}
             onChangeText={(value) => {
@@ -916,7 +921,7 @@ export default function CalculatorScreen() {
                     ? colors.danger
                     : resolvedTheme === "dark"
                       ? colors.text
-                      : "#91AFC0"
+                      : colors.muted
                 }
               ]}
             >
@@ -958,7 +963,9 @@ export default function CalculatorScreen() {
             </ScrollView>
           )
         ) : (
-          renderStandardGrid(false)
+          <ScrollView style={styles.basicKeyScroll} contentContainerStyle={{flexGrow:1,justifyContent:"flex-end"}} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            {renderStandardGrid(false)}
+          </ScrollView>
         )}
       </View>
     </SafeAreaView>
@@ -1051,6 +1058,7 @@ const styles = StyleSheet.create({
     writingDirection: "ltr"
   },
   expressionLandscape: {
+    minHeight: 36,
     fontSize: 28
   },
   expressionScientificPortrait: {
@@ -1219,6 +1227,7 @@ const styles = StyleSheet.create({
   memoryKeyTextCompact: {
     fontSize: 9
   },
+  basicKeyScroll: { flexGrow:0, flexShrink:1 },
   keypad: {
     paddingBottom: 8,
     gap: 6

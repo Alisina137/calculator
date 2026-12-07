@@ -14,6 +14,7 @@ export function CalculatorKey({
   emphasized = false,
   operator = false,
   compact = false,
+  portraitSize,
   theme
 }: {
   label: string;
@@ -23,6 +24,7 @@ export function CalculatorKey({
   emphasized?: boolean;
   operator?: boolean;
   compact?: boolean;
+  portraitSize?: number;
   theme: ResolvedTheme;
 }) {
   const colors = colorsFor(theme);
@@ -79,7 +81,7 @@ export function CalculatorKey({
     : isDelete
       ? colors.deleteKey
       : emphasized
-        ? colors.primary
+        ? colors.primaryButton
         : colors.key;
 
   const textColor = isClear
@@ -89,14 +91,14 @@ export function CalculatorKey({
       : emphasized
         ? "#FFFFFF"
         : operator
-          ? colors.primary
+          ? colors.accentText
           : colors.text;
   const pressedBackgroundColor = isClear
     ? colors.clearKeyPressed
     : isDelete
       ? colors.deleteKeyPressed
       : emphasized
-        ? theme === "dark" ? "#789D50" : "#668A3B"
+        ? "#456528"
         : theme === "dark" ? "#1B292F" : "#DCE7ED";
 
   return (
@@ -143,6 +145,7 @@ export function CalculatorKey({
       style={({ pressed }) => [
         styles.button,
         compact ? styles.compactButton : styles.roundButton,
+        !compact && portraitSize ? {width:portraitSize,height:portraitSize} : null,
         {
           backgroundColor: pressed ? pressedBackgroundColor : backgroundColor,
           borderWidth: 1,

@@ -90,3 +90,9 @@ The physical-device pass is complete when:
 - Persian/Dari and numeral modes work;
 - history persists;
 - accessibility and RTL behavior are acceptable.
+
+## Phase 14 additional acceptance
+- Check light/dark text contrast, AC/C white text and gray backspace icon, selected controls, focus border, tool headers in English/Persian/Arabic.
+- Enable Android Remove animations and confirm shared buttons and tab/stack transitions remain usable without scaling animations; disable it and confirm animations return.
+- Try small portrait screens and large font settings; scroll the keypad if required. Confirm landscape rows and toggle above division remain unchanged. Use TalkBack for back navigation, tool input names, selected tab, result and error announcements.
+- Test all 12 tools including offline manual currency conversion and stale rate fallback. Verify Settings selectors, saved inputs and History reuse/undo.

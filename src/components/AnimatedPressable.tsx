@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Animated,
   Easing,
@@ -8,6 +8,8 @@ import {
   type StyleProp,
   type ViewStyle
 } from "react-native";
+
+import { useReducedMotion } from "@/context/MotionContext";
 
 type AnimatedPressableProps = Omit<PressableProps, "style" | "children"> & {
   style?:
@@ -30,11 +32,15 @@ export function AnimatedPressable({
   pressedScale = 0.96,
   ...props
 }: AnimatedPressableProps) {
+  const reduced = useReducedMotion();
   const scale = useRef(new Animated.Value(1)).current;
+  useEffect(()=>{ if(reduced){scale.stopAnimation();scale.setValue(1);} return ()=>scale.stopAnimation(); },[reduced,scale]);
   const [pressed, setPressed] = useState(false);
   const state: PressableStateCallbackType = { pressed, hovered: false };
 
   const animateTo = (value: number, duration: number) => {
+    if (reduced) { scale.setValue(1); return; }
+    scale.stopAnimation();
     Animated.timing(scale, {
       toValue: value,
       duration,
@@ -47,6 +53,7 @@ export function AnimatedPressable({
     <AnimatedPressableBase
       {...props}
       disabled={disabled}
+      accessibilityState={{...props.accessibilityState,disabled:!!disabled}}
       onPressIn={(event) => {
         if (!disabled) {
           setPressed(true);

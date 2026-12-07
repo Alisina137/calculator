@@ -272,3 +272,8 @@ Phase 9 — History 2.0.
 - Daily USD reference snapshots from fawazahmed0/exchange-api (jsDelivr and mirror), fixed upstream URLs, cached server responses, timeouts, retry cooldown, request coalescing and validated stale fallback. GET /api/rates returns public rates, date, source and fetch time. No provider API key. Rates are indicative, not market quotes.
 - Searchable selectors, swap, refresh, cached rates, manual override, dates, attribution and persisted inputs. Seven-day maximum age; older than two days explicitly stale. Amounts and pairs never sent to backend. Existing clear saved tool data removes cache.
 - 28 currency codes including AFN, USD, EUR, PKR, IRR; availability depends on upstream. No fabricated rates. Four client and three backend test cases. Public Render deployment and device acceptance pending.
+
+## Phase 14 — UI/UX and accessibility polish (verification pending)
+- Stronger muted text and accessible accent/solid-action tokens, retaining prior red clear and gray backspace palette. Shared tool headers, 48dp controls, visible focus, result/error announcements and safe back navigation. Localized shared Back/Result labels for all 20 current languages.
+- System reduced-motion preference supported by shared press animations, bottom navigation and stack transitions. Responsive portrait key sizing and scroll fallback, same aligned landscape rows and mode switch. No calculation engine or native dependencies changed.
+- Added four contrast, responsive sizing and localization regression tests. Device checks for TalkBack, font scale, orientation and motion remain required; no blanket accessibility certification claimed.

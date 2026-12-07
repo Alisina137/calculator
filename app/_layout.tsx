@@ -1,4 +1,6 @@
 import { Stack } from "expo-router";
+import { MotionProvider,useReducedMotion } from "@/context/MotionContext";
+import { colorsFor } from "@/theme/colors";
 import { StatusBar } from "expo-status-bar";
 import { AppPreferencesProvider, useAppPreferences } from "@/context/AppPreferencesContext";
 import { ToolsWorkspaceProvider } from "@/context/ToolsWorkspaceContext";
@@ -7,6 +9,7 @@ import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 
 function RootNavigator() {
   const { resolvedTheme } = useAppPreferences();
+  const reduced=useReducedMotion();
 
   return (
     <>
@@ -14,7 +17,8 @@ function RootNavigator() {
       <Stack
         screenOptions={{
           headerShown: false,
-          animation: "slide_from_left"
+          animation: reduced ? "none" : "slide_from_left",
+          contentStyle:{backgroundColor:colorsFor(resolvedTheme).background}
         }}
       >
         <Stack.Screen name="(tabs)" />
@@ -28,7 +32,7 @@ export default function RootLayout() {
     <AppErrorBoundary>
       <AppPreferencesProvider>
         <CalculatorProvider>
-          <ToolsWorkspaceProvider><RootNavigator /></ToolsWorkspaceProvider>
+          <ToolsWorkspaceProvider><MotionProvider><RootNavigator /></MotionProvider></ToolsWorkspaceProvider>
         </CalculatorProvider>
       </AppPreferencesProvider>
     </AppErrorBoundary>

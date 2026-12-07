@@ -1,6 +1,7 @@
 import { Tabs } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
+import { useReducedMotion } from "@/context/MotionContext";
 import {
   Animated,
   Easing,
@@ -42,9 +43,13 @@ function AnimatedNavItem({
   onLongPress: () => void;
   direction: "rtl" | "ltr";
 }) {
+  const reduced = useReducedMotion();
   const press = useRef(new Animated.Value(0)).current;
+  useEffect(()=>{if(reduced){press.stopAnimation();press.setValue(0);}return ()=>press.stopAnimation();},[reduced,press]);
 
   const animateTo = (value: 0 | 1) => {
+    if(reduced){press.setValue(0);return;}
+    press.stopAnimation();
     Animated.timing(press, {
       toValue: value,
       duration: value === 1 ? 55 : 110,
@@ -77,7 +82,7 @@ function AnimatedNavItem({
 
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole="tab"
       accessibilityState={{ selected: active }}
       accessibilityLabel={visual.label}
       onPress={onPress}
@@ -121,7 +126,7 @@ function AnimatedNavItem({
           size={active ? 25 : 23}
           tintColor={color}
         />
-        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.tabLabel, { color, writingDirection: direction }]}>
+        <Text numberOfLines={2} adjustsFontSizeToFit maxFontSizeMultiplier={1.35} style={[styles.tabLabel, { color, writingDirection: direction }]}>
           {visual.label}
         </Text>
       </Animated.View>
@@ -171,6 +176,7 @@ function AnimatedTabBar({ state, navigation }: any) {
 
   return (
     <View
+      accessibilityRole="tablist"
       style={[
         styles.tabBar,
         {
@@ -212,7 +218,7 @@ function AnimatedTabBar({ state, navigation }: any) {
             key={route.key}
             active={active}
             visual={visual}
-            activeColor={colors.primary}
+            activeColor={colors.accentText}
             inactiveColor={colors.muted}
             activeBackground={colors.primarySoft}
             pressedBackground={colors.primarySoft}
