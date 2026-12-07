@@ -156,9 +156,8 @@ export function convertUnit(
 
     if (celsius < -273.15 - 1e-10) return null;
     if (fromId === toId) return value;
-    if (to.id === "fahrenheit") return celsius * (9 / 5) + 32;
-    if (to.id === "kelvin") return celsius + 273.15;
-    return celsius;
+    const result = to.id === "fahrenheit" ? celsius * (9 / 5) + 32 : to.id === "kelvin" ? celsius + 273.15 : celsius;
+    return Number.isFinite(result) ? result : null;
   }
 
   if (from.factor == null || to.factor == null) return null;

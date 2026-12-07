@@ -56,15 +56,17 @@ export default function AgeToolScreen() {
   const preferredCalendar: CalendarType =
     calculatorPreferences.defaultCalendar === "auto" ? (numeralStyle === "latin" ? "gregorian" : "jalali") : calculatorPreferences.defaultCalendar;
   const [calendar, setCalendar] = useToolDraft<CalendarType>("age.calendar", preferredCalendar, ["gregorian","jalali"]);
-  const [birth, setBirth] = useToolDraft<string>("age.birth", "");
-  const [calculationDate, setCalculationDate] = useToolDraft<string>("age.calculationDate", 
+  const [birth, saveBirth] = useToolDraft<string>("age.birth", "");
+  const [calculationDate, saveCalculationDate] = useToolDraft<string>("age.calculationDate", 
     formatCalendarDate(todayInCalendar(calendar))
   );
 
+  const setBirth = (value: string) => { setCalendar(calendar); saveBirth(value); };
+  const setCalculationDate = (value: string) => { setCalendar(calendar); saveCalculationDate(value); };
   const switchCalendar = (next: CalendarType) => {
     setCalendar(next);
-    setBirth("");
-    setCalculationDate(formatCalendarDate(todayInCalendar(next)));
+    saveBirth("");
+    saveCalculationDate(formatCalendarDate(todayInCalendar(next)));
   };
 
   const result = useMemo(() => {

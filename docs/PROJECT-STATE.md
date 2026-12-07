@@ -253,3 +253,5 @@ Phase 9 — History 2.0.
 
 ## Phase 11 — Tools Hub & Unit Converter 2.0 (verification pending)
 - Categories/search, favorite and recent tools, responsive cards and persistent local tool inputs; shared result card retained. Converter expanded to 16 families, searchable selectors, recent/favorite pairs, animated swap, all-unit outputs and formatting precision. Legacy data-unit factors retained for compatibility. Fuel economy uses reciprocal conversions; absolute-zero and nonfinite values validated. No native or runtime configuration changes.
+
+- Saved tool data has its own confirmed deletion action in Settings. Privacy policy source updated; public Render policy deployment remains a separate manual release task. Added 5 regression test cases. New tool/converter UI labels use Persian and English, with existing tool translation support retained.

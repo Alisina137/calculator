@@ -63,17 +63,19 @@ export default function DateToolScreen() {
   const [calendar, setCalendar] = useToolDraft<CalendarType>("date.calendar", preferredCalendar, ["gregorian","jalali"]);
   const initial = formatCalendarDate(todayInCalendar(calendar));
   const [mode, setMode] = useToolDraft<Mode>("date.mode", "difference", ["difference","arithmetic"]);
-  const [dateA, setDateA] = useToolDraft<string>("date.dateA", initial);
-  const [dateB, setDateB] = useToolDraft<string>("date.dateB", initial);
+  const [dateA, saveDateA] = useToolDraft<string>("date.dateA", initial);
+  const [dateB, saveDateB] = useToolDraft<string>("date.dateB", initial);
   const [amount, setAmount] = useToolDraft<string>("date.amount", "");
   const [unit, setUnit] = useToolDraft<DurationUnit>("date.unit", "days", ["days","weeks","months","years"]);
   const [operation, setOperation] = useToolDraft<Operation>("date.operation", "add", ["add","subtract"]);
 
+  const setDateA = (value: string) => { setCalendar(calendar); saveDateA(value); };
+  const setDateB = (value: string) => { setCalendar(calendar); saveDateB(value); };
   const switchCalendar = (next: CalendarType) => {
     const today = formatCalendarDate(todayInCalendar(next));
     setCalendar(next);
-    setDateA(today);
-    setDateB(today);
+    saveDateA(today);
+    saveDateB(today);
   };
 
   const result = useMemo(() => {
