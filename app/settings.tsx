@@ -4,6 +4,8 @@ import { AnimatedPressable } from "@/components/AnimatedPressable";
 import { useAppPreferences } from "@/context/AppPreferencesContext";
 import { useCalculator } from "@/context/CalculatorContext";
 import { t } from "@/i18n/translations";
+import { historyCopy } from "@/i18n/historyCopy";
+import { displayDigits } from "@/utils/numerals";
 import { isRtlLanguage, rowDirection, supportedLanguages, textAlignment, textDirection } from "@/i18n/languages";
 import { numeralStyleOptionsForLanguage } from "@/i18n/numeralStyles";
 import { colorsFor } from "@/theme/colors";
@@ -13,7 +15,7 @@ import { PRIVACY_POLICY_URL } from "@/config/backend";
 
 export default function SettingsScreen() {
   const prefs = useAppPreferences();
-  const { clearHistory } = useCalculator();
+  const { clearHistory, history } = useCalculator();
   const colors = colorsFor(prefs.resolvedTheme);
   const rtl = isRtlLanguage(prefs.language);
   const align = textAlignment(prefs.language);
@@ -23,7 +25,7 @@ export default function SettingsScreen() {
   const confirmClearHistory = () => {
     Alert.alert(
       t(prefs.language, "confirmClearHistoryTitle"),
-      t(prefs.language, "confirmClearHistoryBody"),
+      t(prefs.language, "confirmClearHistoryBody") + "\n" + historyCopy(prefs.language).clearWarning + " (" + displayDigits(String(history.length), prefs.numeralStyle) + ")",
       [
         { text: t(prefs.language, "cancel"), style: "cancel" },
         {

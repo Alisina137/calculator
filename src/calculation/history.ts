@@ -35,7 +35,7 @@ export function restoreDeletedEntry(history: HistoryEntry[], entry: HistoryEntry
   const next = [...history, entry].sort((a, b) => b.createdAt - a.createdAt);
   // Undo must restore the chosen entry even if the history filled up since deletion.
   if (next.length > HISTORY_LIMIT) {
-    const index = next.findLastIndex(item => item.id !== entry.id);
+    const index = next[next.length - 1].id === entry.id ? next.length - 2 : next.length - 1;
     if (index >= 0) next.splice(index, 1);
   }
   return next;

@@ -47,5 +47,6 @@ test("undo restores original timestamp and pin, even at capacity, without duplic
   assert.equal(next[499], deleted);
   assert.equal(restoreDeletedEntry(next, deleted), next);
   const mid = entry("middle", 300.5);
-  assert.equal(restoreDeletedEntry(items.slice(0, 100), mid).at(-1), mid);
+  const restored = restoreDeletedEntry(items.slice(0, 100), mid);
+  assert.equal(restored[restored.length - 1], mid);
 });

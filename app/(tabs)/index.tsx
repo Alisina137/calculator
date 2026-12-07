@@ -190,6 +190,7 @@ export default function CalculatorScreen() {
   const {
     expression,
     setExpression,
+    reuseRevision,
     addHistory,
     scientificMode,
     setScientificMode,
@@ -224,6 +225,16 @@ export default function CalculatorScreen() {
       ).catch(() => undefined);
     }
   }, [scientificMode, hydrated]);
+
+  // History reuse is an explicit new editing session, even when its value equals the current result.
+  useEffect(() => {
+    if (!reuseRevision) return;
+    setFinalized(null);
+    setInputError(null);
+    setRepeatOperation(null);
+    setSelection({ start: expression.length, end: expression.length });
+    // Only an explicit history reuse resets the cursor; normal edits retain their selection.
+  }, [reuseRevision]);
 
   useEffect(() => {
     if (finalized && expression !== finalized.result) {

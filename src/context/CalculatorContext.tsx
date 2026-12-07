@@ -21,6 +21,7 @@ type CalculatorContextValue = {
   canUndoDelete: boolean;
   undoDelete: () => Promise<void>;
   dismissUndo: () => void;
+  reuseRevision: number;
   reuseResult: (entry: HistoryEntry) => void;
   reuseExpression: (entry: HistoryEntry) => void;
   scientificMode: boolean;
@@ -44,6 +45,7 @@ function parseStoredNumber(value: string | null) {
 
 export function CalculatorProvider({ children }: { children: React.ReactNode }) {
   const [expression, setExpression] = useState("");
+  const [reuseRevision, setReuseRevision] = useState(0);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const historyRef = useRef<HistoryEntry[]>([]);
   const historyWrites = useRef<Promise<void>>(Promise.resolve());
@@ -201,8 +203,9 @@ export function CalculatorProvider({ children }: { children: React.ReactNode }) 
       canUndoDelete,
       undoDelete,
       dismissUndo,
-      reuseResult: (entry: HistoryEntry) => setExpression(entry.result),
-      reuseExpression: (entry: HistoryEntry) => setExpression(entry.expression),
+      reuseRevision,
+      reuseResult: (entry: HistoryEntry) => { setExpression(entry.result); setReuseRevision(n => n + 1); },
+      reuseExpression: (entry: HistoryEntry) => { setExpression(entry.expression); setReuseRevision(n => n + 1); },
       scientificMode,
       setScientificMode,
       angleUnit,
@@ -213,7 +216,7 @@ export function CalculatorProvider({ children }: { children: React.ReactNode }) 
       setLastAnswer,
       hydrated
     }),
-    [expression, history, scientificMode, angleUnit, memoryValue, lastAnswer, hydrated, canUndoDelete]
+    [expression, history, scientificMode, angleUnit, memoryValue, lastAnswer, hydrated, canUndoDelete, reuseRevision]
   );
 
   return <CalculatorContext.Provider value={value}>{children}</CalculatorContext.Provider>;
