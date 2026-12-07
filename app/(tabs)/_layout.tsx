@@ -121,7 +121,7 @@ function AnimatedNavItem({
           size={active ? 25 : 23}
           tintColor={color}
         />
-        <Text style={[styles.tabLabel, { color, writingDirection: direction }]}>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.tabLabel, { color, writingDirection: direction }]}>
           {visual.label}
         </Text>
       </Animated.View>
@@ -136,7 +136,7 @@ function AnimatedTabBar({ state, navigation }: any) {
   const colors = colorsFor(resolvedTheme);
   const direction = textDirection(language);
 
-  if (scientificMode) return null;
+  if (scientificMode && state.routes[state.index]?.name === "index") return null;
 
   const visuals: Record<string, TabVisual> = {
     index: {
@@ -162,6 +162,10 @@ function AnimatedTabBar({ state, navigation }: any) {
         android: "history",
         web: "history"
       }
+    },
+    settings: {
+      label: t(language, "settings"),
+      icon: { ios: "gearshape", android: "settings", web: "settings" }
     }
   };
 
@@ -231,6 +235,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" />
       <Tabs.Screen name="tools" />
       <Tabs.Screen name="history" />
+      <Tabs.Screen name="settings" />
     </Tabs>
   );
 }
@@ -270,10 +275,12 @@ const styles = StyleSheet.create({
   tabContent: {
     alignItems: "center",
     justifyContent: "center",
+    width: "100%",
+    paddingHorizontal: 3,
     gap: 2
   },
   tabLabel: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "700",
     writingDirection: "rtl"
   }

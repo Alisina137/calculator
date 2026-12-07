@@ -234,3 +234,9 @@ Phase 9 — History 2.0.
 - Confirmed clear-all remains destructive and includes favorites; it invalidates undo. History remains local and capped at 500 newest records; favorites do not exempt entries from the cap. Undo restores the last deleted entry in its chronological place.
 - Existing v1 history key preserved; legacy entries migrate on read, malformed records are filtered, and history writes are serialized. Virtualized SectionList handles 500 records.
 - All new tests registered via the existing test entry point without changing package.json or native runtime settings.
+
+## Phase 9.1 — Calculator navigation and landscape refinement
+- Removed the calculator screen title and header settings control; the scientific mode toggle remains at the top left.
+- Settings is a real fourth tab after Calculator, Tools and History, retaining its existing /settings route and all preferences. Bottom navigation stays visible on the Settings screen.
+- Scientific mode requests a landscape orientation lock; simple mode requests portrait. The scientific keypad retains its two-panel layout and simple-mode exit icon. Portrait fallback is retained only for unsupported orientation requests or rotation transitions, so the user can always exit scientific mode.
+- No native dependency, app configuration, or runtime policy changes. Physical-device rotation and navigation acceptance remain pending.

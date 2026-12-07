@@ -1,7 +1,5 @@
 import * as ScreenOrientation from "expo-screen-orientation";
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "expo-router";
-import { SymbolView } from "expo-symbols";
 import {
   ScrollView,
   StyleSheet,
@@ -50,7 +48,6 @@ import { useCalculator } from "@/context/CalculatorContext";
 import { t } from "@/i18n/translations";
 import { colorsFor } from "@/theme/colors";
 import { displayDigits, normalizeDigits } from "@/utils/numerals";
-import { textAlignment, textDirection } from "@/i18n/languages";
 
 const standardRows = [
   ["AC", "±", "%", "÷"],
@@ -204,8 +201,6 @@ export default function CalculatorScreen() {
   } = useCalculator();
 
   const colors = colorsFor(resolvedTheme);
-  const align = textAlignment(language);
-  const direction = textDirection(language);
   const { width, height } = useWindowDimensions();
   const scientificLandscape = scientificMode && width > height;
   const [finalized, setFinalized] = useState<FinalizedCalculation | null>(null);
@@ -217,13 +212,11 @@ export default function CalculatorScreen() {
   useEffect(() => {
     if (!hydrated) return;
 
-    if (scientificMode) {
-      ScreenOrientation.unlockAsync().catch(() => undefined);
-    } else {
-      ScreenOrientation.lockAsync(
-        ScreenOrientation.OrientationLock.PORTRAIT_UP
-      ).catch(() => undefined);
-    }
+    // The mode is the single source of truth for the requested orientation.
+    ScreenOrientation.lockAsync(scientificMode
+      ? ScreenOrientation.OrientationLock.LANDSCAPE
+      : ScreenOrientation.OrientationLock.PORTRAIT_UP
+    ).catch(() => undefined);
   }, [scientificMode, hydrated]);
 
   // History reuse is an explicit new editing session, even when its value equals the current result.
@@ -328,21 +321,9 @@ export default function CalculatorScreen() {
     setSelection({ start: 0, end: 0 });
   };
 
-  const changeScientificMode = async (next: boolean) => {
+  const changeScientificMode = (next: boolean) => {
     setScientificMode(next);
     if (!next) setSecondFunction(false);
-
-    try {
-      if (next) {
-        await ScreenOrientation.unlockAsync();
-      } else {
-        await ScreenOrientation.lockAsync(
-          ScreenOrientation.OrientationLock.PORTRAIT_UP
-        );
-      }
-    } catch {
-      // The UI state still changes even if the device refuses an orientation change.
-    }
   };
 
   const handleStandardKey = async (key: string) => {
@@ -694,7 +675,7 @@ export default function CalculatorScreen() {
               <AnimatedPressable
                 key={key}
                 accessibilityRole="button"
-                accessibilityLabel={scientificAccessibilityLabel(key, angleUnit, language)}
+                accessibilityLabel={key === "SCI" ? t(language, "basicMode") : scientificAccessibilityLabel(key, angleUnit, language)}
                 accessibilityState={key === "2nd" ? { selected: secondFunction } : undefined}
                 hitSlop={compact ? 6 : 3}
                 onPress={() => handleScientificKey(key)}
@@ -792,28 +773,6 @@ export default function CalculatorScreen() {
     </View>
   );
 
-  const settingsButton = (
-    <Link href="/settings" asChild>
-      <AnimatedPressable
-        accessibilityRole="button"
-        accessibilityLabel={t(language, "settings")}
-        style={({ pressed }) => [
-          styles.settingsButton,
-          {
-            backgroundColor: pressed ? colors.primarySoft : colors.surface,
-            opacity: 1
-          }
-        ]}
-      >
-        <SymbolView
-          name={{ ios: "gearshape", android: "settings", web: "settings" }}
-          size={24}
-          tintColor={colors.text}
-        />
-      </AnimatedPressable>
-    </Link>
-  );
-
   return (
     <SafeAreaView
       edges={
@@ -831,43 +790,27 @@ export default function CalculatorScreen() {
         ]}
       >
         {!scientificLandscape ? (
-          <View style={[styles.header, scientificMode && styles.headerScientific]}>
-            <Text
-              style={[
-                styles.title,
-                { color: colors.text, textAlign: align, writingDirection: direction }
+          <View style={styles.header}>
+            <AnimatedPressable
+              accessibilityRole="button"
+              accessibilityLabel={t(language, scientificMode ? "basicMode" : "scientific")}
+              accessibilityState={{ selected: scientificMode }}
+              onPress={() => {
+                vibrate();
+                changeScientificMode(!scientificMode);
+              }}
+              style={({ pressed }) => [
+                styles.modeButton,
+                { backgroundColor: pressed ? colors.primarySoft : colors.surface }
               ]}
             >
-              {t(language, "calculator")}
-            </Text>
-
-            <View style={styles.headerActions}>
-              <AnimatedPressable
-                accessibilityRole="button"
-                accessibilityLabel={scientificMode
-                  ? scientificAccessibilityLabel("SCI", angleUnit, language)
-                  : language === "fa" ? "حالت علمی" : "Scientific mode"}
-                accessibilityState={{ selected: scientificMode }}
-                onPress={() => {
-                  vibrate();
-                  void changeScientificMode(!scientificMode);
-                }}
-                style={({ pressed }) => [
-                  styles.settingsButton,
-                  {
-                    backgroundColor: pressed ? colors.primarySoft : colors.surface
-                  }
-                ]}
-              >
-                <ScientificModeIcon
-                  active={scientificMode}
-                  color={colors.text}
-                  accent={colors.primary}
-                  background="transparent"
-                />
-              </AnimatedPressable>
-              {settingsButton}
-            </View>
+              <ScientificModeIcon
+                active={scientificMode}
+                color={colors.text}
+                accent={colors.primary}
+                background="transparent"
+              />
+            </AnimatedPressable>
           </View>
         ) : null}
 
@@ -1002,24 +945,10 @@ const styles = StyleSheet.create({
     paddingBottom: 4
   },
   header: {
-    minHeight: 52,
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8
-  },
-  headerScientific: {
-    minHeight: 44
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: "800",
-    writingDirection: "rtl"
-  },
-  headerActions: {
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8
+    justifyContent: "flex-start"
   },
   modeIconBox: {
     width: 24,
@@ -1044,9 +973,9 @@ const styles = StyleSheet.create({
     height: 3,
     borderRadius: 2
   },
-  settingsButton: {
-    width: 40,
-    height: 40,
+  modeButton: {
+    width: 44,
+    height: 44,
     borderRadius: 15,
     alignItems: "center",
     justifyContent: "center"
@@ -1119,8 +1048,8 @@ const styles = StyleSheet.create({
   },
   memoryIndicator: {
     position: "absolute",
-    left: 18,
-    top: 70,
+    right: 18,
+    top: 8,
     fontSize: 13,
     fontWeight: "900"
   },

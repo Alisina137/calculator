@@ -17,7 +17,6 @@ function RootNavigator() {
         }}
       >
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="settings" />
       </Stack>
     </>
   );

@@ -1,12 +1,12 @@
-import { router } from "expo-router";
-import { Alert, Linking, Modal, SafeAreaView, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Alert, Linking, Modal, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
 import { useAppPreferences } from "@/context/AppPreferencesContext";
 import { useCalculator } from "@/context/CalculatorContext";
 import { t } from "@/i18n/translations";
 import { historyCopy } from "@/i18n/historyCopy";
 import { displayDigits } from "@/utils/numerals";
-import { isRtlLanguage, rowDirection, supportedLanguages, textAlignment, textDirection } from "@/i18n/languages";
+import { rowDirection, supportedLanguages, textAlignment, textDirection } from "@/i18n/languages";
 import { numeralStyleOptionsForLanguage } from "@/i18n/numeralStyles";
 import { colorsFor } from "@/theme/colors";
 import type { AppLanguage, NumeralStyle, ThemePreference } from "@/context/AppPreferencesContext";
@@ -17,7 +17,6 @@ export default function SettingsScreen() {
   const prefs = useAppPreferences();
   const { clearHistory, history } = useCalculator();
   const colors = colorsFor(prefs.resolvedTheme);
-  const rtl = isRtlLanguage(prefs.language);
   const align = textAlignment(prefs.language);
   const direction = textDirection(prefs.language);
   const row = rowDirection(prefs.language);
@@ -38,17 +37,9 @@ export default function SettingsScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={["top", "left", "right"]} style={[styles.safe, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={[styles.header, { flexDirection: row }]}>
-          <AnimatedPressable
-            accessibilityRole="button"
-            accessibilityLabel="بازگشت"
-            onPress={() => router.back()}
-            style={({ pressed }) => [styles.back, { backgroundColor: pressed ? colors.primarySoft : colors.surface }]}
-          >
-            <Text style={[styles.backText, { color: colors.text }]}>{rtl ? "→" : "←"}</Text>
-          </AnimatedPressable>
           <Text style={[styles.title, { color: colors.text, textAlign: align, writingDirection: direction }]}>{t(prefs.language, "settings")}</Text>
         </View>
 
@@ -334,7 +325,7 @@ function OptionRow<T extends string>({
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { padding: 18, paddingBottom: 36, gap: 14 },
-  header: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", marginBottom: 4 },
+  header: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "flex-start", marginBottom: 4 },
   title: { fontSize: 27, fontWeight: "800", writingDirection: "rtl" },
   back: { width: 46, height: 46, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   backText: { fontSize: 24, fontWeight: "700" },
