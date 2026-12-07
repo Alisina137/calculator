@@ -98,10 +98,10 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={[styles.safe, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={[styles.header, { flexDirection: row }]}>
-          <Text accessibilityRole="header" style={[styles.title, { color: colors.text, textAlign: align, writingDirection: direction }]}>{t(prefs.language, "settings")}</Text>
-        </View>
+      <View style={[styles.header, { flexDirection: row, backgroundColor: colors.background, borderBottomColor: colors.border }]}>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.text, textAlign: align, writingDirection: direction }]}>{t(prefs.language, "settings")}</Text>
+      </View>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
 
         <SettingGroup title={t(prefs.language, "calculator")} {...common}>
           {subtitle(label("Startup mode", "حالت هنگام آغاز"))}
@@ -189,8 +189,15 @@ function SettingGroup({ title, theme, language, children }: { title: string; the
   const align = textAlignment(language);
   const direction = textDirection(language);
   return (
-    <View style={[styles.group, { backgroundColor: colors.surface }]}>
-      <Text accessibilityRole="header" style={[styles.groupTitle, { color: colors.text, textAlign: align, writingDirection: direction }]}>{title}</Text>
+    <View style={[styles.group, {
+      backgroundColor: theme === "dark" ? "#1C2930" : "#FFFFFF",
+      borderColor: theme === "dark" ? "#34444D" : "#D4E0E7",
+      shadowColor: theme === "dark" ? "#000000" : "#294B60",
+      shadowOpacity: theme === "dark" ? 0.30 : 0.12
+    }]}>
+      <View style={[styles.groupHeader,{backgroundColor:colors.primarySoft,borderBottomColor:colors.border}]}>
+        <Text accessibilityRole="header" style={[styles.groupTitle, { color: colors.accentText, textAlign: align, writingDirection: direction }]}>{title}</Text>
+      </View>
       <View style={styles.groupBody}>{children}</View>
     </View>
   );
@@ -267,14 +274,16 @@ function SettingSelect<T extends string>({
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  content: { padding: 18, paddingBottom: 36, gap: 14 },
-  header: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "flex-start", marginBottom: 4 },
+  scroll: { flex: 1 },
+  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 36, gap: 18 },
+  header: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, minHeight: 52, alignItems: "center", justifyContent: "flex-start", borderBottomWidth: 1, zIndex: 2 },
   title: { fontSize: 27, fontWeight: "800", writingDirection: "rtl" },
   back: { width: 46, height: 46, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   backText: { fontSize: 24, fontWeight: "700" },
-  group: { padding: 14, borderRadius: 20 },
+  group: { borderRadius: 18, borderWidth: 1, shadowOffset: {width:0,height:3}, shadowRadius: 6, elevation: 3 },
+  groupHeader: { borderTopLeftRadius: 17, borderTopRightRadius: 17, borderBottomWidth: 1, paddingHorizontal: 14, paddingVertical: 12 },
   groupTitle: { fontSize: 17, fontWeight: "800", textAlign: "right", writingDirection: "rtl" },
-  groupBody: { marginTop: 10, gap: 8 },
+  groupBody: { padding: 14, gap: 8 },
   subheading: { fontSize: 14, fontWeight: "700", marginTop: 4 },
   sample: { padding: 12, borderRadius: 13, borderWidth: 1, gap: 6 },
   sampleNumber: { fontSize: 24, fontWeight: "700", writingDirection: "ltr", textAlign: "left" },

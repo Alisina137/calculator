@@ -106,3 +106,6 @@ The physical-device pass is complete when:
 - Online refresh currency rates and inspect date/source; repeat in airplane mode with cached rates. Verify no claim of live Kabul market price.
 - Confirm all four tabs, compact settings, AC/backspace colors, mode toggle position, 2nd layer, history search/pin/undo, font scale and dark mode.
 - Record APK version, EAS update ID, phone/Android version, language, test result and any screenshots. Do not approve release until critical journeys pass.
+
+## Phase 15.1 — Tools and Settings layout
+- Scroll Tools and Settings: title stays fixed; Tools selector and three categories stay fixed. Everyday has five tools including Unit converter; Finance has five including Currency converter; Date & time has two. Open each of twelve tools from the global selector; back returns to Tools. No All/Favorites/Conversion tabs, search input or tool star buttons. Unit-pair and History favorites still work. Check seven Settings cards and shadows in both themes and Persian/English, including long labels and larger font sizes.
