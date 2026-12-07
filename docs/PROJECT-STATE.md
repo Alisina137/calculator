@@ -255,3 +255,8 @@ Phase 9 — History 2.0.
 - Categories/search, favorite and recent tools, responsive cards and persistent local tool inputs; shared result card retained. Converter expanded to 16 families, searchable selectors, recent/favorite pairs, animated swap, all-unit outputs and formatting precision. Legacy data-unit factors retained for compatibility. Fuel economy uses reciprocal conversions; absolute-zero and nonfinite values validated. No native or runtime configuration changes.
 
 - Saved tool data has its own confirmed deletion action in Settings. Privacy policy source updated; public Render policy deployment remains a separate manual release task. Added 5 regression test cases. New tool/converter UI labels use Persian and English, with existing tool translation support retained.
+
+## Phase 12 — Financial & Everyday Calculators (verification pending)
+- Six new offline tools: tip/bill split, tax/VAT (inclusive or exclusive), fixed-rate monthly loan/EMI with amortization schedule, monthly-compounded savings with end-of-month contributions, profit/margin/markup, and two-package price-per-unit comparison. Inputs use one consistent unspecified currency and unit basis. These are estimates, not lender quotes, tax rules or investment advice.
+- Tools Hub expanded to eleven tools with Finance filter, search, favorites, recent use and persistent inputs. Existing local-data deletion includes all new tool drafts. New labels are English/Persian, with English fallback for other languages.
+- Financial inputs validate grouping, finite values, rate limits (0–1000%), whole month periods (1–600), positive quantities and zero denominator cases. Ten new regression cases use existing npm test entry point. No dependencies or native settings changed.

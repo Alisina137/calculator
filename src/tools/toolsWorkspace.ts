@@ -1,5 +1,5 @@
 import { unitCategories, type UnitCategoryId } from "./unitData";
-export const toolIds = ["percentage","discount","unit","age","date"] as const;
+export const toolIds = ["percentage","discount","unit","age","date","tip","tax","loan","savings","profit","unitPrice"] as const;
 export type ToolId = typeof toolIds[number];
 export type UnitPair = { category: UnitCategoryId; from: string; to: string };
 export type ToolsWorkspace = { drafts: Record<string,string>; favorites: ToolId[]; recent: ToolId[]; favoritePairs: UnitPair[]; recentPairs: UnitPair[] };
@@ -21,7 +21,7 @@ export function normalizeWorkspace(value: unknown): ToolsWorkspace {
   const pairs=(v:unknown):UnitPair[]=>Array.isArray(v)?v.filter(validPair).filter((item,i,list)=>list.findIndex(x=>pairKey(x)===pairKey(item))===i).slice(0,20):[];
   const drafts:Record<string,string>={};
   if(p.drafts && typeof p.drafts==="object") for(const [k,v] of Object.entries(p.drafts)) {
-    if (/^(percentage|discount|unit|age|date)\.[a-zA-Z]+$/.test(k) && typeof v==="string" && v.length<=1024) drafts[k]=v;
+    if (/^(percentage|discount|unit|age|date|tip|tax|loan|savings|profit|unitPrice)\.[a-zA-Z]+$/.test(k) && typeof v==="string" && v.length<=1024) drafts[k]=v;
   }
   return {drafts, favorites:validIds(p.favorites), recent:validIds(p.recent).slice(0,5), favoritePairs:pairs(p.favoritePairs),recentPairs:pairs(p.recentPairs).slice(0,10)};
 }

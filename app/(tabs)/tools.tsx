@@ -16,9 +16,15 @@ const tools = [
   {id:"discount",group:"everyday",icon:{ios:"tag",android:"sell",web:"sell"},title:"discount",desc:"discountDesc",href:"/tools/discount"},
   {id:"unit",group:"conversion",icon:{ios:"arrow.left.arrow.right",android:"swap_horiz",web:"swap_horiz"},title:"unitConverter",desc:"unitConverterDesc",href:"/tools/unit-converter"},
   {id:"age",group:"dates",icon:{ios:"birthday.cake",android:"cake",web:"cake"},title:"age",desc:"ageDesc",href:"/tools/age"},
-  {id:"date",group:"dates",icon:{ios:"calendar",android:"calendar_month",web:"calendar_month"},title:"date",desc:"dateDesc",href:"/tools/date"}
+  {id:"date",group:"dates",icon:{ios:"calendar",android:"calendar_month",web:"calendar_month"},title:"date",desc:"dateDesc",href:"/tools/date"},
+  {id:"tip",group:"everyday",icon:{ios:"percent",android:"percent",web:"percent"},title:"tip",desc:"tipDesc",href:"/tools/tip"},
+  {id:"tax",group:"finance",icon:{ios:"tag",android:"sell",web:"sell"},title:"tax",desc:"taxDesc",href:"/tools/tax"},
+  {id:"loan",group:"finance",icon:{ios:"calendar",android:"calendar_month",web:"calendar_month"},title:"loan",desc:"loanDesc",href:"/tools/loan"},
+  {id:"savings",group:"finance",icon:{ios:"percent",android:"percent",web:"percent"},title:"savings",desc:"savingsDesc",href:"/tools/savings"},
+  {id:"profit",group:"finance",icon:{ios:"tag",android:"sell",web:"sell"},title:"profit",desc:"profitDesc",href:"/tools/profit"},
+  {id:"unitPrice",group:"everyday",icon:{ios:"arrow.left.arrow.right",android:"swap_horiz",web:"swap_horiz"},title:"unitPrice",desc:"unitPriceDesc",href:"/tools/unit-price"}
 ] as const;
-type Filter="all"|"favorites"|"everyday"|"conversion"|"dates";
+type Filter="all"|"favorites"|"everyday"|"conversion"|"dates"|"finance";
 export default function ToolsScreen(){
   const {language,resolvedTheme}=useAppPreferences();
   const {state,toggleFavorite,recordTool}=useToolsWorkspace();
@@ -28,7 +34,7 @@ export default function ToolsScreen(){
   const colors=colorsFor(resolvedTheme);
   const row=rowDirection(language), align=textAlignment(language), direction=textDirection(language);
   const label=(en:string,fa:string)=>language==="fa"?fa:en;
-  const filters: [Filter,string][]=[["all",label("All","همه")],["favorites",label("Favorites","علاقه‌مندی‌ها")],["everyday",t(language,"everydayTools")],["conversion",label("Conversion","تبدیل")],["dates",label("Date & time","تاریخ و زمان")]];
+  const filters: [Filter,string][]=[["all",label("All","همه")],["favorites",label("Favorites","علاقه‌مندی‌ها")],["everyday",t(language,"everydayTools")],["conversion",label("Conversion","تبدیل")],["dates",label("Date & time","تاریخ و زمان")],["finance",label("Finance","مالی")]];
   const open=(id:ToolId,href:Href)=>{recordTool(id);router.push(href)};
   const needle=query.trim().toLowerCase();
   const visible=tools.filter(tool=>(filter==="all"||filter==="favorites"&&state.favorites.includes(tool.id)||filter===tool.group)&&(!needle||[t(language,tool.title),t(language,tool.desc),t("en",tool.title),t("en",tool.desc)].some(text=>text.toLowerCase().includes(needle))));
