@@ -12,3 +12,10 @@ export function portraitKeySize(width:number,height:number,top:number,bottom:num
  const available=height-top-bottom-64-44-120-34-48-16;
  return Math.max(44,Math.floor(Math.min((width-32)*0.185,available/5)));
 }
+
+// Six aligned rows (utility + five keys) use the remaining landscape area.
+// Short devices retain the original 34dp minimum with scrolling as fallback.
+export function landscapeKeyHeight(height:number,top:number,bottom:number):number{
+ const available=height-top-bottom-86-10-18-30-4;
+ return Math.max(34,Math.min(48,Math.floor(available/6)));
+}

@@ -116,3 +116,6 @@ The physical-device pass is complete when:
 ## Phase 15.3 — Updates and selectors
 - Verify Settings Updates shows only date and check button. Check on an up-to-date device, offline, and when a compatible update is available. Cancel download/restart, then retry; confirm date changes only when running a newer update. Date denotes running update creation time, not install time.
 - Open every Settings dropdown, global tool selector, unit category/source/destination/precision, currency source/destination and calendar date picker. Tap dimmed area: closes without changing values. Tap inside blank space, search, scroll: stays open. Check close button, Android back and selection. Test RTL, dark mode, and reduced motion.
+
+## Phase 15.4 — Keypad placement
+- Check standard 20 keys are unchanged in both orientations. Toggle mode directly above division; confirm memory order MC M+ M− MR ANS and active M next to MR after M+, disappearing after MC. Toggle 2nd and verify ln/eˣ, log/10ˣ, sqrt/nth root, inverse trig, stationary absolute value, random, constants and rounding. Confirm all scientific functions accessible on landscape and portrait fallback. Test both themes, RTL, small phones, scroll fallback and alignment. No change to backspace long-press behavior.

@@ -15,6 +15,7 @@ export function CalculatorKey({
   operator = false,
   compact = false,
   portraitSize,
+  compactHeight=34,
   theme
 }: {
   label: string;
@@ -25,6 +26,7 @@ export function CalculatorKey({
   operator?: boolean;
   compact?: boolean;
   portraitSize?: number;
+  compactHeight?: number;
   theme: ResolvedTheme;
 }) {
   const colors = colorsFor(theme);
@@ -108,7 +110,7 @@ export function CalculatorKey({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       disabled={disabled}
-      hitSlop={compact ? 6 : 2}
+      hitSlop={compact ? 3 : 2}
       delayLongPress={1000}
       onLongPress={
         onLongPressAction
@@ -140,6 +142,7 @@ export function CalculatorKey({
       style={({ pressed }) => [
         styles.button,
         compact ? styles.compactButton : styles.roundButton,
+        compact ? {height:compactHeight} : null,
         !compact && portraitSize ? {width:portraitSize,height:portraitSize} : null,
         {
           backgroundColor: pressed ? pressedBackgroundColor : backgroundColor,

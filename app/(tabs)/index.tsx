@@ -10,7 +10,8 @@ import {
   View
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { portraitKeySize } from "@/theme/accessibility";
+import { portraitKeySize, landscapeKeyHeight } from "@/theme/accessibility";
+import { standardRows, memoryKeys, primaryScientificRows, secondaryScientificRows } from "@/calculation/keypadLayout";
 import { CalculatorKey } from "@/components/CalculatorKey";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
 import {
@@ -51,45 +52,7 @@ import { formatPreferredResult, hapticDuration } from "@/preferences/calculatorP
 import { colorsFor } from "@/theme/colors";
 import { displayDigits, normalizeDigits } from "@/utils/numerals";
 
-const standardRows = [
-  ["AC", "±", "%", "÷"],
-  ["7", "8", "9", "×"],
-  ["4", "5", "6", "−"],
-  ["1", "2", "3", "+"],
-  ["⌫", "0", ".", "="]
-];
-
 const styledOperatorKeys = new Set(["AC", "⌫", "%", "÷", "×", "−", "+"]);
-
-const primaryScientificRows = [
-  ["2nd", "ANGLE", "SCI", "(", ")"],
-  ["sin", "cos", "tan", "ln", "log"],
-  ["√", "x²", "xʸ", "1/x", "!"],
-  ["π", "e", "|x|", "floor", "ceil"]
-];
-
-const secondaryScientificRows = [
-  ["2nd", "ANGLE", "SCI", "(", ")"],
-  ["sin⁻¹", "cos⁻¹", "tan⁻¹", "sinh", "cosh"],
-  ["tanh", "eˣ", "10ˣ", "ⁿ√x", "mod"],
-  ["RND", "π", "e", "floor", "ceil"]
-];
-
-// Five equal-height scientific rows align with the five numeric rows.
-const landscapePrimaryScientificRows = [
-  ["2nd", "ANGLE", "(", ")"],
-  ["sin", "cos", "tan", "ln"],
-  ["log", "√", "x²", "xʸ"],
-  ["1/x", "!", "π", "e"],
-  ["|x|", "floor", "ceil", "RND"]
-];
-const landscapeSecondaryScientificRows = [
-  ["2nd", "ANGLE", "(", ")"],
-  ["sin⁻¹", "cos⁻¹", "tan⁻¹", "sinh"],
-  ["cosh", "tanh", "eˣ", "10ˣ"],
-  ["ⁿ√x", "mod", "RND", "π"],
-  ["e", "floor", "ceil", "|x|"]
-];
 
 function scientificAccessibilityLabel(
   key: string,
@@ -198,8 +161,6 @@ function ScientificModeIcon({
   );
 }
 
-const memoryKeys = ["MC", "MR", "M+", "M−", "ANS"] as const;
-
 export default function CalculatorScreen() {
   const { language, numeralStyle, resolvedTheme, hapticsEnabled, calculatorPreferences } = useAppPreferences();
   const {
@@ -222,6 +183,7 @@ export default function CalculatorScreen() {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const keySize = portraitKeySize(width,height,insets.top,insets.bottom);
+  const compactHeight = landscapeKeyHeight(height,insets.top,insets.bottom);
   const scientificLandscape = scientificMode && width > height;
   const [finalized, setFinalized] = useState<FinalizedCalculation | null>(null);
   const [inputError, setInputError] = useState<string | null>(null);
@@ -638,22 +600,23 @@ export default function CalculatorScreen() {
     : primaryScientificRows;
 
   const renderMemoryRow = (compact = false) => (
-    <View style={[styles.memoryRow, compact ? styles.memoryRowCompact : null]}>
+    <View style={[styles.memoryRow, compact ? {height:compactHeight,minHeight:compactHeight} : null]}>
       {memoryKeys.map((key) => {
         const disabled = (key === "MC" || key === "MR") && memoryValue == null;
+        const memoryActive = key === "MR" && memoryValue != null;
         return (
           <AnimatedPressable
             key={key}
             accessibilityRole="button"
-            accessibilityLabel={key}
+            accessibilityLabel={memoryActive ? (language==="fa" ? "MR، حافظه فعال" : "MR, memory active") : key}
             accessibilityState={{ disabled }}
             disabled={disabled}
             onPress={() => handleMemoryKey(key)}
             style={({ pressed }) => [
               styles.memoryKey,
-              compact ? styles.memoryKeyCompact : null,
+              compact ? {minHeight:compactHeight} : null,
               {
-                backgroundColor: pressed ? colors.primarySoft : "transparent",
+                backgroundColor: pressed || memoryActive ? colors.primarySoft : "transparent",
                 opacity: disabled ? 0.35 : 1
               }
             ]}
@@ -667,6 +630,7 @@ export default function CalculatorScreen() {
             >
               {key}
             </Text>
+            {memoryActive && <Text accessible={false} style={[styles.memoryIndicator,{color:colors.accentText}]}>M</Text>}
           </AnimatedPressable>
         );
       })}
@@ -680,16 +644,16 @@ export default function CalculatorScreen() {
         !compact ? styles.scientificGridPortrait : null
       ]}
     >
-      {compact && <View style={styles.landscapeUtilitySpacer} />}
-      {(compact ? (secondFunction ? landscapeSecondaryScientificRows : landscapePrimaryScientificRows) : scientificRows).map((row, rowIndex) => (
+      {compact && <View style={{height:compactHeight}} />}
+      {scientificRows.map((row, rowIndex) => (
         <View
           key={row.join("-")}
           style={[
             styles.scientificRow,
-            !compact ? styles.scientificRowPortrait : null
+            compact ? {height:compactHeight} : styles.scientificRowPortrait
           ]}
         >
-          {row.filter((key) => key !== "SCI").map((key) => {
+          {row.map((key) => {
             const label = key === "ANGLE" ? angleUnit : key;
             const control = rowIndex === 0;
             const activeSecond = key === "2nd" && secondFunction;
@@ -698,19 +662,19 @@ export default function CalculatorScreen() {
               <AnimatedPressable
                 key={key}
                 accessibilityRole="button"
-                accessibilityLabel={key === "SCI" ? t(language, "basicMode") : scientificAccessibilityLabel(key, angleUnit, language)}
+                accessibilityLabel={scientificAccessibilityLabel(key, angleUnit, language)}
                 accessibilityState={key === "2nd" ? { selected: secondFunction } : undefined}
-                hitSlop={compact ? 6 : 3}
+                hitSlop={3}
                 onPress={() => handleScientificKey(key)}
                 style={({ pressed }) => [
                   styles.scientificKey,
-                  !compact ? styles.scientificKeyPortrait : null,
+                  compact ? {height:compactHeight} : styles.scientificKeyPortrait,
                   {
                     backgroundColor: activeSecond
                       ? colors.primaryButton
                       : pressed || control
                         ? colors.primarySoft
-                        : rowIndex === (compact ? 4 : 3)
+                        : rowIndex === 4
                           ? colors.surface
                           : colors.key,
                     borderColor:
@@ -723,14 +687,6 @@ export default function CalculatorScreen() {
                   }
                 ]}
               >
-                {({ pressed }) => key === "SCI" ? (
-                  <ScientificModeIcon
-                    active
-                    color={colors.text}
-                    accent={colors.primary}
-                    background="transparent"
-                  />
-                ) : (
                   <Text
                     maxFontSizeMultiplier={1.35}
                     adjustsFontSizeToFit
@@ -744,19 +700,12 @@ export default function CalculatorScreen() {
                           : control
                             ? colors.accentText
                             : colors.text,
-                        fontSize: compact
-                          ? pressed
-                            ? 9.2
-                            : 11
-                          : pressed
-                            ? 12
-                            : 14
+                        fontSize: compact ? 13 : 14
                       }
                     ]}
                   >
                     {label}
                   </Text>
-                )}
               </AnimatedPressable>
             );
           })}
@@ -767,33 +716,26 @@ export default function CalculatorScreen() {
 
   const renderStandardGrid = (compact = false) => (
     <View style={compact ? styles.standardLandscapeGrid : styles.keypad}>
-      {compact ? (
-        <View style={styles.landscapeUtilityRow}>
-          <View style={styles.landscapeMemoryGroup}>{renderMemoryRow(true)}</View>
-          <AnimatedPressable
-            accessibilityRole="button"
-            accessibilityLabel={t(language, "basicMode")}
-            onPress={() => {
-              vibrate();
-              changeScientificMode(false);
-            }}
-            style={({ pressed }) => [
-              styles.landscapeModeButton,
-              {
-                backgroundColor: pressed ? colors.primarySoft : colors.surface,
-                borderColor: colors.primary
-              }
-            ]}
-          >
-            <ScientificModeIcon active color={colors.text}
-              accent={colors.primary} background="transparent" />
-          </AnimatedPressable>
-        </View>
-      ) : renderMemoryRow(false)}
+      <View style={[styles.utilityRow,compact?{height:compactHeight}:null]}>
+        <View style={compact?styles.landscapeMemoryGroup:styles.portraitMemoryGroup}>{renderMemoryRow(compact)}</View>
+        <AnimatedPressable
+          accessibilityRole="button"
+          accessibilityLabel={t(language,scientificMode?"basicMode":"scientific")}
+          accessibilityState={{selected:scientificMode}}
+          onPress={()=>{vibrate();changeScientificMode(!scientificMode);}}
+          style={({pressed})=>[
+            styles.utilityModeButton,
+            compact?{flexGrow:1,flexBasis:0,height:compactHeight}:{width:keySize,height:44},
+            {backgroundColor:pressed?colors.primarySoft:colors.surface,borderColor:colors.primary}
+          ]}
+        >
+          <ScientificModeIcon active={scientificMode} color={colors.text} accent={colors.primary} background="transparent"/>
+        </AnimatedPressable>
+      </View>
       {standardRows.map((row) => (
         <View
           key={row.join("-")}
-          style={compact ? styles.landscapeStandardRow : styles.row}
+          style={compact ? [styles.landscapeStandardRow,{height:compactHeight}] : styles.row}
         >
           {row.map((key) => (
             <CalculatorKey
@@ -811,6 +753,7 @@ export default function CalculatorScreen() {
               operator={styledOperatorKeys.has(key) || key === "±"}
               compact={compact}
               portraitSize={keySize}
+              compactHeight={compactHeight}
               theme={resolvedTheme}
             />
           ))}
@@ -835,31 +778,6 @@ export default function CalculatorScreen() {
           scientificLandscape ? styles.pageLandscape : null
         ]}
       >
-        {!scientificLandscape ? (
-          <View style={styles.header}>
-            <AnimatedPressable
-              accessibilityRole="button"
-              accessibilityLabel={t(language, scientificMode ? "basicMode" : "scientific")}
-              accessibilityState={{ selected: scientificMode }}
-              onPress={() => {
-                vibrate();
-                changeScientificMode(!scientificMode);
-              }}
-              style={({ pressed }) => [
-                styles.modeButton,
-                { backgroundColor: pressed ? colors.primarySoft : colors.surface }
-              ]}
-            >
-              <ScientificModeIcon
-                active={scientificMode}
-                color={colors.text}
-                accent={colors.primary}
-                background="transparent"
-              />
-            </AnimatedPressable>
-          </View>
-        ) : null}
-
         <View
           style={[
             styles.display,
@@ -933,15 +851,6 @@ export default function CalculatorScreen() {
           </View>
         </View>
 
-        {memoryValue != null ? (
-          <Text
-            accessibilityLabel={language === "fa" ? "حافظه فعال" : "Memory active"}
-            style={[styles.memoryIndicator, { color: colors.accentText }]}
-          >
-            M
-          </Text>
-        ) : null}
-
         <View
           style={[
             styles.keypadDivider,
@@ -994,12 +903,6 @@ const styles = StyleSheet.create({
     paddingTop: 2,
     paddingBottom: 4
   },
-  header: {
-    minHeight: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-start"
-  },
   modeIconBox: {
     width: 24,
     height: 28,
@@ -1022,13 +925,6 @@ const styles = StyleSheet.create({
     width: 3,
     height: 3,
     borderRadius: 2
-  },
-  modeButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 15,
-    alignItems: "center",
-    justifyContent: "center"
   },
   display: {
     flex: 1,
@@ -1099,9 +995,9 @@ const styles = StyleSheet.create({
   },
   memoryIndicator: {
     position: "absolute",
-    right: 18,
-    top: 8,
-    fontSize: 13,
+    right: 3,
+    top: 1,
+    fontSize: 9,
     fontWeight: "900"
   },
   keypadDivider: {
@@ -1121,11 +1017,11 @@ const styles = StyleSheet.create({
     paddingBottom: 14
   },
   scientificGrid: {
+    direction: "ltr",
     flex: 0.95,
     gap: 6,
     justifyContent: "flex-start"
   },
-  landscapeUtilitySpacer: { height: 34 },
   scientificGridPortrait: {
     flex: 0,
     gap: 5
@@ -1137,7 +1033,7 @@ const styles = StyleSheet.create({
     gap: 8
   },
   scientificRowPortrait: {
-    height: 40,
+    height: 44,
     gap: 7
   },
   scientificKey: {
@@ -1150,7 +1046,7 @@ const styles = StyleSheet.create({
     justifyContent: "center"
   },
   scientificKeyPortrait: {
-    height: 40,
+    height: 44,
     borderRadius: 16
   },
   scientificKeyText: {
@@ -1175,21 +1071,19 @@ const styles = StyleSheet.create({
     gap: 6,
     justifyContent: "flex-start"
   },
-  landscapeUtilityRow: {
-    height: 34,
+  utilityRow: {
     flexDirection: "row",
+    direction: "ltr",
     alignItems: "center",
     gap: 10
   },
+  portraitMemoryGroup: {flex:1,minWidth:0},
   landscapeMemoryGroup: {
     flexGrow: 3,
-    flexBasis: 0,
-    paddingRight: 20
+    flexBasis: 20,
+    minWidth: 0
   },
-  landscapeModeButton: {
-    flexGrow: 1,
-    flexBasis: 0,
-    height: 34,
+  utilityModeButton: {
     borderWidth: 1,
     borderRadius: 999,
     alignItems: "center",
@@ -1202,33 +1096,25 @@ const styles = StyleSheet.create({
     gap: 10
   },
   memoryRow: {
-    minHeight: 34,
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    marginBottom: 4
-  },
-  memoryRowCompact: {
-    height: 34,
-    minHeight: 34,
-    marginBottom: 0
+    gap: 2
   },
   memoryKey: {
     flex: 1,
-    minHeight: 32,
+    minWidth: 0,
+    minHeight: 44,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center"
-  },
-  memoryKeyCompact: {
-    minHeight: 24
   },
   memoryKeyText: {
     fontSize: 12,
     fontWeight: "800"
   },
   memoryKeyTextCompact: {
-    fontSize: 9
+    fontSize: 11
   },
   basicKeyScroll: { flexGrow:0, flexShrink:1 },
   keypad: {
@@ -1237,6 +1123,7 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: "row",
+    direction: "ltr",
     alignItems: "center",
     justifyContent: "space-between"
   }

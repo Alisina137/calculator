@@ -12,3 +12,17 @@ test("readable text and key contrast in both themes",()=>{
 test("contrast is symmetric with WCAG endpoints",()=>{assert.equal(contrastRatio("#FFFFFF","#000000"),21);assert.equal(contrastRatio("#123456","#123456"),1);});
 test("portrait sizing preserves the 44dp minimum and usual width cap",()=>{assert.equal(portraitKeySize(360,800,24,24),60);assert.equal(portraitKeySize(320,480,24,24),44);assert.equal(portraitKeySize(400,900,24,24),68);});
 test("all supported languages have shared navigation and result labels",()=>{for(const l of supportedLanguages){assert.ok(uiLabels(l.id).back.trim());assert.ok(uiLabels(l.id).result.trim());}});
+
+import {standardRows,memoryKeys,primaryScientificRows,secondaryScientificRows} from "../src/calculation/keypadLayout";
+import {landscapeKeyHeight} from "../src/theme/accessibility";
+test("keypad preserves standard positions and groups memory controls",()=>{
+ assert.deepEqual(standardRows,[["AC","±","%","÷"],["7","8","9","×"],["4","5","6","−"],["1","2","3","+"],["⌫","0",".","="]]);
+ assert.deepEqual(memoryKeys,["MC","M+","M−","MR","ANS"]);
+});
+test("scientific layers are complete, aligned and preserve paired positions",()=>{
+ for(const layer of [primaryScientificRows,secondaryScientificRows]){assert.equal(layer.length,5);assert.ok(layer.every(row=>row.length===4));assert.equal(new Set(layer.flat()).size,20);}
+ assert.deepEqual(primaryScientificRows[0],secondaryScientificRows[0]);assert.deepEqual(primaryScientificRows[4],secondaryScientificRows[4]);assert.deepEqual(primaryScientificRows[2],["ln","log","√","x²"]);assert.deepEqual(secondaryScientificRows[2],["eˣ","10ˣ","ⁿ√x","mod"]);assert.deepEqual(secondaryScientificRows[3],["sinh","cosh","tanh","RND"]);assert.equal(primaryScientificRows[3][3],secondaryScientificRows[3][3]);assert.equal(primaryScientificRows[1][3],secondaryScientificRows[1][3]);
+});
+test("landscape rows grow together while retaining short-screen fallback",()=>{
+ assert.equal(landscapeKeyHeight(320,24,24),34);assert.equal(landscapeKeyHeight(480,24,24),47);assert.equal(landscapeKeyHeight(600,24,24),48);
+});
