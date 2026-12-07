@@ -119,3 +119,6 @@ The physical-device pass is complete when:
 
 ## Phase 15.4 — Keypad placement
 - Check standard 20 keys are unchanged in both orientations. Toggle mode directly above division; confirm memory order MC M+ M− MR ANS and active M next to MR after M+, disappearing after MC. Toggle 2nd and verify ln/eˣ, log/10ˣ, sqrt/nth root, inverse trig, stationary absolute value, random, constants and rounding. Confirm all scientific functions accessible on landscape and portrait fallback. Test both themes, RTL, small phones, scroll fallback and alignment. No change to backspace long-press behavior.
+
+## Phase 15.5 — Scientific landscape balance
+- Verify left scientific panel is 45% and right standard panel 55% of usable keypad width excluding the gutter. Scientific top row starts beside memory controls, compact keys remain unchanged in height, both panels end together. MC M+ M− MR ANS are inset to the right, mode toggle remains above division. Confirm both 2nd layers, small-screen scroll fallback, light/dark and RTL; basic portrait layout unchanged.

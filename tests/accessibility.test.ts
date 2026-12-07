@@ -26,3 +26,16 @@ test("scientific layers are complete, aligned and preserve paired positions",()=
 test("landscape rows grow together while retaining short-screen fallback",()=>{
  assert.equal(landscapeKeyHeight(320,24,24),34);assert.equal(landscapeKeyHeight(480,24,24),47);assert.equal(landscapeKeyHeight(600,24,24),48);
 });
+
+
+import {landscapePanelRatio,landscapePanelSpacing} from "../src/theme/accessibility";
+test("approved landscape panel ratio and compact five-row scientific distribution",()=>{
+ assert.deepEqual(landscapePanelRatio,{scientific:45,standard:55});
+ for(const h of [34,40,48]){
+  const spacing=landscapePanelSpacing(800,h);
+  assert.equal(5*h+4*spacing.scientificGap,6*h+5*6);
+  assert.ok(spacing.memoryInset>0&&spacing.memoryInset<=28);
+ }
+ assert.equal(landscapePanelSpacing(400,34).memoryInset,0);
+ assert.ok(landscapePanelSpacing(600,34).memoryInset<landscapePanelSpacing(900,34).memoryInset);
+});

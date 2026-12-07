@@ -299,3 +299,6 @@ Phase 9 — History 2.0.
 ## Phase 15.4 — Calculator keypad placement and organization
 - Preserved all 20 standard keys. Memory row MC, M+, M−, MR, ANS; active M indicator on MR. Mode toggle directly above division in both modes; portrait and landscape fallback share the same five scientific rows and paired secondary positions. All mathematical actions and AC/backspace colors and long-press behavior unchanged.
 - Stable scientific text size (13dp landscape, 14dp portrait), larger compact memory labels and shared adaptive landscape row height (34–48dp), 44dp portrait scientific keys. Narrow screens retain scroll fallback and aligned panels; actual handset ergonomics pending. Added three regression tests. No native dependency changes.
+
+## Phase 15.5 — Approved scientific landscape balance
+- Scientific and standard panels divide available width 45:55, excluding the 10dp gutter. Removed the empty scientific utility-row spacer; five compact scientific rows start beside the memory row, with distributed gaps to match the bottom of the right keypad. Key heights and order are unchanged. Reduced landscape display minimum and surrounding padding. Memory-only left inset scales with safe screen width (up to 28dp), keeping the mode toggle over division. Portrait and all calculator actions unchanged. Added layout regression test; physical device acceptance pending.

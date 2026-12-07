@@ -10,7 +10,7 @@ import {
   View
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { portraitKeySize, landscapeKeyHeight } from "@/theme/accessibility";
+import { portraitKeySize, landscapeKeyHeight, landscapePanelSpacing, landscapePanelRatio } from "@/theme/accessibility";
 import { standardRows, memoryKeys, primaryScientificRows, secondaryScientificRows } from "@/calculation/keypadLayout";
 import { CalculatorKey } from "@/components/CalculatorKey";
 import { AnimatedPressable } from "@/components/AnimatedPressable";
@@ -184,6 +184,7 @@ export default function CalculatorScreen() {
   const insets = useSafeAreaInsets();
   const keySize = portraitKeySize(width,height,insets.top,insets.bottom);
   const compactHeight = landscapeKeyHeight(height,insets.top,insets.bottom);
+  const landscapeSpacing = landscapePanelSpacing(width-insets.left-insets.right,compactHeight);
   const scientificLandscape = scientificMode && width > height;
   const [finalized, setFinalized] = useState<FinalizedCalculation | null>(null);
   const [inputError, setInputError] = useState<string | null>(null);
@@ -600,7 +601,7 @@ export default function CalculatorScreen() {
     : primaryScientificRows;
 
   const renderMemoryRow = (compact = false) => (
-    <View style={[styles.memoryRow, compact ? {height:compactHeight,minHeight:compactHeight} : null]}>
+    <View style={[styles.memoryRow, compact ? {height:compactHeight,minHeight:compactHeight,paddingLeft:landscapeSpacing.memoryInset} : null]}>
       {memoryKeys.map((key) => {
         const disabled = (key === "MC" || key === "MR") && memoryValue == null;
         const memoryActive = key === "MR" && memoryValue != null;
@@ -641,10 +642,9 @@ export default function CalculatorScreen() {
     <View
       style={[
         styles.scientificGrid,
-        !compact ? styles.scientificGridPortrait : null
+        compact ? {gap:landscapeSpacing.scientificGap} : styles.scientificGridPortrait
       ]}
     >
-      {compact && <View style={{height:compactHeight}} />}
       {scientificRows.map((row, rowIndex) => (
         <View
           key={row.join("-")}
@@ -935,7 +935,7 @@ const styles = StyleSheet.create({
   },
   displayLandscape: {
     flex: 1,
-    minHeight: 86,
+    minHeight: 78,
     paddingTop: 2,
     paddingBottom: 6,
     justifyContent: "space-between"
@@ -1011,19 +1011,22 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     direction: "ltr",
-    gap: 14,
-    paddingHorizontal: 10,
-    paddingTop: 4,
-    paddingBottom: 14
+    gap: 10,
+    paddingHorizontal: 8,
+    paddingTop: 0,
+    paddingBottom: 10
   },
   scientificGrid: {
     direction: "ltr",
-    flex: 0.95,
+    flexGrow: landscapePanelRatio.scientific,
+    flexBasis: 0,
+    minWidth: 0,
     gap: 6,
     justifyContent: "flex-start"
   },
   scientificGridPortrait: {
     flex: 0,
+    flexBasis: "auto",
     gap: 5
   },
   scientificRow: {
@@ -1067,7 +1070,9 @@ const styles = StyleSheet.create({
     gap: 8
   },
   standardLandscapeGrid: {
-    flex: 1.4,
+    flexGrow: landscapePanelRatio.standard,
+    flexBasis: 0,
+    minWidth: 0,
     gap: 6,
     justifyContent: "flex-start"
   },

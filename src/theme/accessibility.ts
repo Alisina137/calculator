@@ -19,3 +19,18 @@ export function landscapeKeyHeight(height:number,top:number,bottom:number):numbe
  const available=height-top-bottom-86-10-18-30-4;
  return Math.max(34,Math.min(48,Math.floor(available/6)));
 }
+
+
+// Approved scientific landscape split, excluding the inter-panel gutter.
+export const landscapePanelRatio = {scientific:45,standard:55} as const;
+
+// Keep the five scientific rows compact, starting at the same height as
+// the right utility row and ending at the same height as the numeric keypad.
+// Inset only the memory controls, not the mode toggle or numeric keypad.
+export function landscapePanelSpacing(safeWidth:number,keyHeight:number){
+  const rightWidth=Math.max(0,safeWidth-16-16-10)*landscapePanelRatio.standard/100;
+  return {
+    scientificGap:(keyHeight+5*6)/4,
+    memoryInset:Math.max(0,Math.min(28,Math.floor(rightWidth*0.08),Math.floor((rightWidth-220)*0.5)))
+  };
+}
